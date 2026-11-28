@@ -1,11 +1,15 @@
 import SwiftUI
 import Charts
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 
 struct DealResultView: View {
     let input: DealInput
     let result: DealResult
     let onSave: (String) -> Void
     var languageCode: String = "en"
+    var onSaveSimulation: ((DealInput, String) -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var dealName = ""
     @State private var price: Double = 0
@@ -23,6 +27,14 @@ struct DealResultView: View {
     private var floorPrice: Double? {
         let factor = 1 - (commission + target) / 100
         return factor > 0 ? (cost / factor * 100).rounded(.up) / 100 : nil
+    }
+    private var simulatedInput: DealInput? {
+        guard input.quantity > 0, price > 0, price.isFinite, cost.isFinite,
+              cost >= 0, (0...100).contains(commission), (0...100).contains(target) else { return nil }
+        let quantity = Decimal(input.quantity)
+        return DealInput(currencyCode: input.currencyCode, listPrice: Decimal(price) / quantity,
+                         costPrice: Decimal(cost) / quantity, quantity: input.quantity, discountRate: 0,
+                         commissionRate: Decimal(commission) / 100, minimumMarginRate: Decimal(target) / 100)
     }
     private var statusColor: Color { profit < 0 || price <= 0 ? .red : margin < target ? .orange : .green }
     private func money(_ value: Double) -> String {
@@ -62,6 +74,7 @@ struct DealResultView: View {
                             .foregroundStyle(.secondary)
                         Text(l("Calculated scenarios • not acceptance probabilities", "Scénarios calculés • pas de probabilités d’acceptation", "Escenarios calculados • no probabilidades de aceptación")).font(.caption).foregroundStyle(.secondary)
                         scenarios
+                        negotiationLevels
                     }
                     panel {
                         Label(l("Smart simulator", "Simulateur intelligent", "Simulador inteligente"), systemImage: "slider.horizontal.3").font(.title2.bold())
@@ -83,13 +96,30 @@ struct DealResultView: View {
                         } else {
                             Text(l("Target cannot be reached with these rates.", "Objectif impossible avec ces taux.", "Objetivo imposible con estas tasas.")).foregroundStyle(.orange)
                         }
+                        metric(l("Change in profit", "Écart de bénéfice", "Cambio de beneficio"), money(profit - d(result.companyProfit)))
                         Button(l("Reset simulation", "Réinitialiser la simulation", "Restablecer simulación")) { reset() }.buttonStyle(.bordered)
+                    }
+                    panel {
+                        DealCoachView(snapshot: CoachSnapshot(
+                            language: languageCode, currency: input.currencyCode,
+                            originalProfit: d(result.companyProfit), price: price, cost: cost,
+                            commission: commission, target: target, profit: profit, margin: margin,
+                            floor: floorPrice, quantity: input.quantity))
                     }
                     panel {
                         TextField(tr("Deal name (optional)", languageCode), text: $dealName).textFieldStyle(.roundedBorder)
                         Button { onSave(dealName); dismiss() } label: {
                             Label(l("Save original offer", "Enregistrer l’offre initiale", "Guardar oferta inicial"), systemImage: "tray.and.arrow.down").frame(maxWidth: .infinity)
                         }.buttonStyle(.borderedProminent).controlSize(.large)
+                        if let onSaveSimulation, let optimized = simulatedInput {
+                            Button {
+                                let name = dealName.trimmingCharacters(in: .whitespacesAndNewlines)
+                                onSaveSimulation(optimized, (name.isEmpty ? l("Offer", "Offre", "Oferta") : name) + " — " + l("Simulation", "Simulation", "Simulación"))
+                                dismiss()
+                            } label: {
+                                Label(l("Save simulated offer", "Enregistrer la simulation", "Guardar simulación"), systemImage: "square.and.arrow.down").frame(maxWidth: .infinity)
+                            }.buttonStyle(.bordered).controlSize(.large)
+                        }
                     }
                 }.padding()
             }
@@ -121,6 +151,29 @@ struct DealResultView: View {
             Text(l("Reduce the combined commission and margin target first.", "Réduisez d’abord la commission ou l’objectif de marge.", "Reduce primero la comisión o el objetivo de margen.")).font(.subheadline)
         }
     }
+    @ViewBuilder private var negotiationLevels: some View {
+        let c = originalCost
+        let r = d(input.commissionRate)
+        let t = d(input.minimumMarginRate)
+        let p = d(result.netPrice)
+        let levels: [(String, Double)] = [
+            (l("Prudent", "Prudent", "Prudente"), t),
+            (l("Balanced (+2 margin points)", "Équilibré (+2 points de marge)", "Equilibrado (+2 puntos)"), t + 0.02),
+            (l("Ambitious (+5 margin points)", "Ambitieux (+5 points de marge)", "Ambicioso (+5 puntos)"), t + 0.05)
+        ]
+        Text(l("Counteroffer levels", "Paliers de contre-offre", "Niveles de contraoferta")).font(.headline)
+        ForEach(levels.indices, id: \.self) { i in
+            let level = levels[i]
+            let factor = 1 - r - level.1
+            if factor > 0 {
+                let proposed = max(0.01, p, (c / factor * 100).rounded(.up) / 100)
+                scenario(level.0, detail: money(proposed), gain: proposed * (1-r)-c) {
+                    reset(); target = level.1 * 100; price = proposed
+                }
+            }
+        }
+        Text(l("These are mathematical price targets, subject to client agreement.", "Ces prix cibles sont mathématiques et restent soumis à l’accord du client.", "Estos precios objetivo son matemáticos y requieren acuerdo del cliente.")).font(.caption).foregroundStyle(.secondary)
+    }
     private func scenario(_ title: String, detail: String, gain: Double, action: @escaping () -> Void) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.headline)
@@ -143,5 +196,136 @@ struct DealResultView: View {
             metric(title, display)
             Slider(value: value, in: 0...max(upper, value.wrappedValue), step: 0.01).accessibilityLabel(title).accessibilityValue(display)
         }
+    }
+}
+
+
+// The model explains deterministic calculations; it cannot edit the offer or execute actions.
+private struct CoachSnapshot: Equatable {
+    let language: String
+    let currency: String
+    let originalProfit: Double
+    let price: Double
+    let cost: Double
+    let commission: Double
+    let target: Double
+    let profit: Double
+    let margin: Double
+    let floor: Double?
+    let quantity: Int
+
+    var promptFacts: String {
+        """
+        Currency: \(currency)
+        Quantity: \(quantity)
+        Total net selling price: \(price)
+        Total cost: \(cost)
+        Commission percent: \(commission)
+        Target net margin percent: \(target)
+        Original profit: \(originalProfit)
+        Simulated profit: \(profit)
+        Simulated net margin percent: \(margin)
+        Minimum total price for target: \(floor.map { String($0) } ?? "unattainable at current rates")
+        """
+    }
+}
+
+private struct DealCoachView: View {
+    let snapshot: CoachSnapshot
+    @State private var priority = 0
+    @State private var advice = ""
+    @State private var request: UUID?
+    @State private var busy = false
+    @State private var failed = false
+
+    private func l(_ en: String, _ fr: String, _ es: String) -> String {
+        snapshot.language == "fr" ? fr : snapshot.language == "es" ? es : en
+    }
+    private var priorities: [String] {
+        [l("General negotiation", "Négociation générale", "Negociación general"),
+         l("Client has a tight budget", "Budget client serré", "Presupuesto ajustado"),
+         l("Supplier cost negotiation", "Négociation fournisseur", "Negociación con proveedor"),
+         l("Internal commission approval", "Validation interne de la commission", "Aprobación interna de comisión")]
+    }
+    private var fallback: String {
+        if snapshot.price <= 0 {
+            return l("Set a positive selling price before negotiating.", "Fixez un prix de vente positif avant de négocier.", "Fija un precio de venta positivo antes de negociar.")
+        }
+        if snapshot.profit < 0 {
+            return l("Do not accept the loss as-is. Ask for a price increase, lower supplier cost or a commission adjustment. Offer a reduced scope if the client cannot increase their budget.", "N’acceptez pas cette perte en l’état. Négociez le prix, le coût fournisseur ou la commission. Proposez un périmètre réduit si le budget du client est fixe.", "No aceptes la pérdida tal cual. Negocia precio, coste o comisión. Propón un alcance reducido si el presupuesto es fijo.")
+        }
+        if snapshot.margin < snapshot.target {
+            return l("The offer is profitable but below target. Make a conditional counteroffer and use the minimum price shown above as a guide.", "L’offre est rentable mais sous l’objectif. Formulez une contre-offre conditionnelle et appuyez-vous sur le prix minimum affiché.", "La oferta es rentable pero inferior al objetivo. Formula una contraoferta condicional usando el precio mínimo mostrado.")
+        }
+        return l("The simulated offer meets the margin target. Preserve that margin and trade any further discount for a concrete commitment.", "La simulation atteint l’objectif de marge. Préservez cette marge et conditionnez toute remise supplémentaire à un engagement concret.", "La simulación alcanza el objetivo. Conserva el margen y condiciona descuentos adicionales a un compromiso concreto.")
+    }
+    private var available: Bool {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *) {
+            return SystemLanguageModel.default.isAvailable &&
+                SystemLanguageModel.default.supportsLocale(Locale(identifier: snapshot.language))
+        }
+        #endif
+        return false
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(l("Negotiation coach", "Coach de négociation", "Asistente de negociación"), systemImage: "sparkles").font(.title2.bold())
+            Text(fallback).foregroundStyle(.secondary)
+            Picker(l("Negotiation context", "Contexte de négociation", "Contexto de negociación"), selection: $priority) {
+                ForEach(priorities.indices, id: \.self) { i in Text(priorities[i]).tag(i) }
+            }
+            if available {
+                Text(l("Apple Intelligence · on-device", "Apple Intelligence · sur l’appareil", "Apple Intelligence · en el dispositivo")).font(.caption).foregroundStyle(.secondary)
+                Button {
+                    advice = ""; failed = false; busy = true; request = UUID()
+                } label: {
+                    HStack {
+                        if busy { ProgressView() } else { Image(systemName: "sparkles") }
+                        Text(l("Generate negotiation strategy", "Générer une stratégie de négociation", "Generar estrategia de negociación"))
+                    }.frame(maxWidth: .infinity)
+                }.buttonStyle(.borderedProminent).controlSize(.large).disabled(busy || snapshot.price <= 0)
+                if !advice.isEmpty {
+                    Text(advice).textSelection(.enabled)
+                    ShareLink(item: advice) { Label(l("Share strategy", "Partager la stratégie", "Compartir estrategia"), systemImage: "square.and.arrow.up") }
+                }
+                if failed { Text(l("Generation unavailable. The calculated advice remains available.", "Génération indisponible. Les conseils calculés restent disponibles.", "Generación no disponible. Los consejos calculados siguen disponibles.")).font(.caption).foregroundStyle(.secondary) }
+            } else {
+                Text(l("Apple Intelligence is unavailable for this device, setting or language. The local calculation engine stays active.", "Apple Intelligence est indisponible pour cet appareil, ce réglage ou cette langue. Le moteur de calcul local reste actif.", "Apple Intelligence no está disponible para este dispositivo, ajuste o idioma. El motor local sigue activo.")).font(.caption).foregroundStyle(.secondary)
+            }
+            Text(l("AI suggestions are proposals, not forecasts of client acceptance. Verify them before negotiating.", "Les conseils IA sont des propositions, pas des prévisions d’acceptation. Vérifiez-les avant de négocier.", "Los consejos de IA son propuestas, no previsiones de aceptación. Verifícalos antes de negociar.")).font(.caption).foregroundStyle(.secondary)
+        }
+        .onChange(of: snapshot) { _, _ in invalidate() }
+        .onChange(of: priority) { _, _ in invalidate() }
+        .task(id: request) {
+            guard let id = request else { return }
+            await generate(id: id)
+        }
+    }
+    private func invalidate() {
+        request = nil; busy = false; failed = false; advice = ""
+    }
+    @MainActor private func generate(id: UUID) async {
+        defer { if request == id { busy = false } }
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *), available {
+            do {
+                let lang = snapshot.language == "fr" ? "French" : snapshot.language == "es" ? "Spanish" : "English"
+                let session = LanguageModelSession(instructions: """
+                    You are a concise, ethical B2B negotiation coach. Explain supplied facts, never recalculate or invent numbers, client acceptance probabilities, market prices, promises or competitor facts. Do not disclose costs or commission to the client in the sample wording. Offer conditional proposals only. Respond only in \(lang). Provide a short diagnosis, two actionable negotiation levers, a sample counteroffer without amounts and one next step. Under 140 words. Plain text.
+                    """)
+                let prompt = snapshot.promptFacts + "\nNegotiation context: " + priorities[priority]
+                let response = try await session.respond(to: prompt)
+                guard !Task.isCancelled, request == id else { return }
+                advice = response.content
+                if advice.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { failed = true }
+            } catch {
+                guard !Task.isCancelled, request == id else { return }
+                failed = true
+            }
+            return
+        }
+        #endif
+        if request == id { failed = true }
     }
 }

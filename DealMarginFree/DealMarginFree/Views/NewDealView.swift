@@ -60,7 +60,9 @@ struct NewDealView: View {
             .sheet(item: $calculation) { item in
                 DealResultView(input: item.input, result: item.result, onSave: { name in
                     modelContext.insert(Deal(input: item.input, result: item.result, name: name))
-                }, languageCode: settings.languageCode)
+                }, languageCode: settings.languageCode, onSaveSimulation: { optimized, name in
+                    modelContext.insert(Deal(input: optimized, result: DealCalculator().calculate(optimized), name: name))
+                })
             }
         }
     }
