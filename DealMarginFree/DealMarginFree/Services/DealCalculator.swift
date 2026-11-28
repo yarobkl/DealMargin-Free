@@ -1,0 +1,60 @@
+import Foundation
+
+struct DealInput: Equatable {
+    var currencyCode: String = "USD"
+    var listPrice: Decimal
+    var costPrice: Decimal
+    var quantity: Int
+    var discountRate: Decimal
+    var commissionRate: Decimal
+    var minimumMarginRate: Decimal
+}
+
+struct DealResult: Equatable {
+    var netPrice: Decimal
+    var grossMargin: Decimal
+    var marginRate: Decimal
+    var commissionAmount: Decimal
+    var companyProfit: Decimal
+    var maxSafeDiscountRate: Decimal
+    var risk: DealRisk
+}
+
+struct DealCalculator {
+    func calculate(_ input: DealInput) -> DealResult {
+        let quantity = Decimal(max(input.quantity, 0))
+        let grossPrice = input.listPrice * quantity
+        let totalCost = input.costPrice * quantity
+        let discountAmount = grossPrice * input.discountRate
+        let netPrice = max(grossPrice - discountAmount, 0)
+        let grossMargin = netPrice - totalCost
+        let marginRate = netPrice > 0 ? grossMargin / netPrice : 0
+        let commissionAmount = netPrice * input.commissionRate
+        let companyProfit = grossMargin - commissionAmount
+
+        // Solve net price × (1 − commission) − total cost >= net price × minimum margin.
+        let denominator = 1 - input.commissionRate - input.minimumMarginRate
+        let minimumNetPrice = denominator > 0 ? totalCost / denominator : grossPrice
+        let safeNetPrice = min(max(minimumNetPrice, 0), grossPrice)
+        let maxSafeDiscountRate = grossPrice > 0 ? max(0, 1 - safeNetPrice / grossPrice) : 0
+
+        let risk: DealRisk
+        if marginRate < input.minimumMarginRate || companyProfit < 0 {
+            risk = .risky
+        } else if marginRate < input.minimumMarginRate + 0.05 || input.discountRate > maxSafeDiscountRate * 0.9 {
+            risk = .review
+        } else {
+            risk = .safe
+        }
+
+        return DealResult(
+            netPrice: netPrice,
+            grossMargin: grossMargin,
+            marginRate: marginRate,
+            commissionAmount: commissionAmount,
+            companyProfit: companyProfit,
+            maxSafeDiscountRate: maxSafeDiscountRate,
+            risk: risk
+        )
+    }
+}
