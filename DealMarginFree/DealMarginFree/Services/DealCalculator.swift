@@ -38,10 +38,11 @@ struct DealCalculator {
         let safeNetPrice = min(max(minimumNetPrice, 0), grossPrice)
         let maxSafeDiscountRate = grossPrice > 0 ? max(0, 1 - safeNetPrice / grossPrice) : 0
 
+        let netMarginRate = netPrice > 0 ? companyProfit / netPrice : 0
         let risk: DealRisk
-        if marginRate < input.minimumMarginRate || companyProfit < 0 {
+        if netPrice <= 0 || netMarginRate < input.minimumMarginRate || companyProfit < 0 {
             risk = .risky
-        } else if marginRate < input.minimumMarginRate + 0.05 || input.discountRate > maxSafeDiscountRate * 0.9 {
+        } else if netMarginRate < input.minimumMarginRate + 0.05 || input.discountRate > maxSafeDiscountRate * 0.9 {
             risk = .review
         } else {
             risk = .safe
