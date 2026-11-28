@@ -10,7 +10,7 @@ struct LanguageView: View {
             Spacer()
             Text("DealMargin Free")
                 .font(.system(size: 38, weight: .bold, design: .rounded))
-            Text("Know your deal before you say yes.")
+            Text(tr("Know your deal before you say yes.", selectedLanguage.rawValue))
                 .font(.title3)
                 .foregroundStyle(.secondary)
             VStack(spacing: 12) {
@@ -31,8 +31,8 @@ struct LanguageView: View {
                 }
             }
             Spacer()
-            Button("Continue") {
-                modelContext.insert(AppSettings(languageCode: selectedLanguage.rawValue))
+            Button(tr("Continue", selectedLanguage.rawValue)) {
+                modelContext.insert(AppSettings(languageCode: selectedLanguage.rawValue, currencyCode: selectedLanguage == .french ? "EUR" : (Locale.current.currency?.identifier ?? "USD")))
             }
             .buttonStyle(.borderedProminent)
             .frame(maxWidth: .infinity)
