@@ -1,0 +1,83 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A00000000000000000000001 /* DealMarginFreeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000001 /* DealMarginFreeApp.swift */; };
+		A00000000000000000000002 /* Deal.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000002 /* Deal.swift */; };
+		A00000000000000000000003 /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000003 /* AppSettings.swift */; };
+		A00000000000000000000004 /* DealCalculator.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000004 /* DealCalculator.swift */; };
+		A00000000000000000000005 /* Localization.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000005 /* Localization.swift */; };
+		A00000000000000000000006 /* AppTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000006 /* AppTheme.swift */; };
+		A00000000000000000000007 /* LanguageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000007 /* LanguageView.swift */; };
+		A00000000000000000000008 /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000008 /* MainTabView.swift */; };
+		A00000000000000000000009 /* NewDealView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00000000000000000000009 /* NewDealView.swift */; };
+		A0000000000000000000000A /* DealResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000000A /* DealResultView.swift */; };
+		A0000000000000000000000B /* SavedDealsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000000B /* SavedDealsView.swift */; };
+		A0000000000000000000000C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0000000000000000000000C /* SettingsView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B00000000000000000000001 /* DealMarginFreeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DealMarginFreeApp.swift; sourceTree = "<group>"; };
+		B00000000000000000000002 /* Deal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Deal.swift; sourceTree = "<group>"; };
+		B00000000000000000000003 /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		B00000000000000000000004 /* DealCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DealCalculator.swift; sourceTree = "<group>"; };
+		B00000000000000000000005 /* Localization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Localization.swift; sourceTree = "<group>"; };
+		B00000000000000000000006 /* AppTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTheme.swift; sourceTree = "<group>"; };
+		B00000000000000000000007 /* LanguageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageView.swift; sourceTree = "<group>"; };
+		B00000000000000000000008 /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
+		B00000000000000000000009 /* NewDealView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewDealView.swift; sourceTree = "<group>"; };
+		B0000000000000000000000A /* DealResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DealResultView.swift; sourceTree = "<group>"; };
+		B0000000000000000000000B /* SavedDealsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedDealsView.swift; sourceTree = "<group>"; };
+		B0000000000000000000000C /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B0000000000000000000000D /* DealMargin Free.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "DealMargin Free.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		C00000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		D00000000000000000000001 = {isa = PBXGroup; children = (D00000000000000000000002 /* DealMarginFree */, D00000000000000000000008 /* Products */); sourceTree = "<group>"; };
+		D00000000000000000000002 /* DealMarginFree */ = {isa = PBXGroup; children = (D00000000000000000000003 /* App */, D00000000000000000000004 /* Models */, D00000000000000000000005 /* Services */, D00000000000000000000006 /* Utilities */, D00000000000000000000007 /* Views */); path = DealMarginFree; sourceTree = "<group>"; };
+		D00000000000000000000003 /* App */ = {isa = PBXGroup; children = (B00000000000000000000001 /* DealMarginFreeApp.swift */); path = App; sourceTree = "<group>"; };
+		D00000000000000000000004 /* Models */ = {isa = PBXGroup; children = (B00000000000000000000002 /* Deal.swift */, B00000000000000000000003 /* AppSettings.swift */); path = Models; sourceTree = "<group>"; };
+		D00000000000000000000005 /* Services */ = {isa = PBXGroup; children = (B00000000000000000000004 /* DealCalculator.swift */); path = Services; sourceTree = "<group>"; };
+		D00000000000000000000006 /* Utilities */ = {isa = PBXGroup; children = (B00000000000000000000005 /* Localization.swift */, B00000000000000000000006 /* AppTheme.swift */); path = Utilities; sourceTree = "<group>"; };
+		D00000000000000000000007 /* Views */ = {isa = PBXGroup; children = (B00000000000000000000007 /* LanguageView.swift */, B00000000000000000000008 /* MainTabView.swift */, B00000000000000000000009 /* NewDealView.swift */, B0000000000000000000000A /* DealResultView.swift */, B0000000000000000000000B /* SavedDealsView.swift */, B0000000000000000000000C /* SettingsView.swift */); path = Views; sourceTree = "<group>"; };
+		D00000000000000000000008 /* Products */ = {isa = PBXGroup; children = (B0000000000000000000000D /* DealMargin Free.app */); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E00000000000000000000001 /* DealMargin Free */ = {isa = PBXNativeTarget; buildConfigurationList = F00000000000000000000002 /* Build configuration list for PBXNativeTarget */; buildPhases = (C00000000000000000000002 /* Sources */, C00000000000000000000001 /* Frameworks */, C00000000000000000000003 /* Resources */); buildRules = (); dependencies = (); name = "DealMargin Free"; productName = DealMarginFree; productReference = B0000000000000000000000D /* DealMargin Free.app */; productType = "com.apple.product-type.application"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E00000000000000000000002 /* Project object */ = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 1500; LastUpgradeCheck = 1500; TargetAttributes = {E00000000000000000000001 = {CreatedOnToolsVersion = 15.0; }; }; }; buildConfigurationList = F00000000000000000000001 /* Build configuration list for PBXProject */; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, fr, es, Base); mainGroup = D00000000000000000000001; productRefGroup = D00000000000000000000008 /* Products */; projectDirPath = ""; projectRoot = ""; targets = (E00000000000000000000001 /* DealMargin Free */); };
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C00000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		C00000000000000000000002 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A00000000000000000000001, A00000000000000000000002, A00000000000000000000003, A00000000000000000000004, A00000000000000000000005, A00000000000000000000006, A00000000000000000000007, A00000000000000000000008, A00000000000000000000009, A0000000000000000000000A, A0000000000000000000000B, A0000000000000000000000C); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		F20000000000000000000001 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; COPY_PHASE_STRIP = NO; DEBUG_INFORMATION_FORMAT = dwarf; ENABLE_TESTABILITY = YES; GCC_C_LANGUAGE_STANDARD = gnu17; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE; ONLY_ACTIVE_ARCH = YES; SDKROOT = iphoneos; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; SWIFT_VERSION = 5.0; }; name = Debug; };
+		F20000000000000000000002 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; CLANG_ENABLE_MODULES = YES; CLANG_ENABLE_OBJC_ARC = YES; COPY_PHASE_STRIP = NO; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; GCC_C_LANGUAGE_STANDARD = gnu17; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MTL_ENABLE_DEBUG_INFO = NO; SDKROOT = iphoneos; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_OPTIMIZATION_LEVEL = "-O"; SWIFT_VERSION = 5.0; VALIDATE_PRODUCT = YES; }; name = Release; };
+		F20000000000000000000003 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = fr.yaroconsulting.dealmarginfree; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		F20000000000000000000004 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = fr.yaroconsulting.dealmarginfree; PRODUCT_NAME = "$(TARGET_NAME)"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SUPPORTS_MACCATALYST = NO; SWIFT_EMIT_LOC_STRINGS = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; VALIDATE_PRODUCT = YES; }; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F10000000000000000000001 /* Build configuration list for PBXProject */ = {isa = XCConfigurationList; buildConfigurations = (F20000000000000000000001 /* Debug */, F20000000000000000000002 /* Release */); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		F10000000000000000000002 /* Build configuration list for PBXNativeTarget */ = {isa = XCConfigurationList; buildConfigurations = (F20000000000000000000003 /* Debug */, F20000000000000000000004 /* Release */); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+	};
+	rootObject = E00000000000000000000002 /* Project object */;
+}
