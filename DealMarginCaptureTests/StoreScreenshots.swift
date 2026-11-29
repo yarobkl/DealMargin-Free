@@ -89,6 +89,12 @@ final class StoreScreenshots: XCTestCase {
         XCTAssertTrue(app.staticTexts["Ask for a volume commitment."].exists)
         let syntax = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "**DIAGNOSIS"))
         XCTAssertEqual(syntax.count, 0)
+        let visible = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: heading)
+        XCTAssertEqual(XCTWaiter.wait(for: [visible], timeout: 8), .completed)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "12-coach-clean-strategy-en"
+        shot.lifetime = .keepAlways
+        add(shot)
         app.terminate()
     }
 
