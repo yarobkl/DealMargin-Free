@@ -25,6 +25,10 @@ struct SettingsView: View {
                 Section(tr("Privacy", settings.displayLanguageCode)) {
                     Text(tr("Your deals stay on this device. DealMargin Free does not require an account or a network connection.", settings.displayLanguageCode))
                         .foregroundStyle(.secondary)
+                    if let policyURL = URL(string: "https://www.yaroconsulting.fr/dealmargin-privacy.html") {
+                        Link(tr("Privacy policy", settings.displayLanguageCode), destination: policyURL)
+                            .accessibilityIdentifier("dealMarginPrivacyPolicy")
+                    }
                 }.listRowBackground(AppTheme.surface)
             }
             .dealMarginListPalette()
