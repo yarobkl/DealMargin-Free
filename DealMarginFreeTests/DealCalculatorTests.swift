@@ -147,4 +147,26 @@ final class DealCalculatorTests: XCTestCase {
         XCTAssertEqual(DealCalculator.adjustedSellingPrice(9.99, delta: -10), 0)
         XCTAssertEqual(DealCalculator.adjustedSellingPrice(0, delta: 100), 100)
     }
+
+    func testCoachUsesNativeRolesAndSharesWithoutMarkdownInFrench() {
+        let strategy = CoachStrategyText("""
+        **DIAGNOSIS:** La marge tient.
+        * LEVER | **Proposez** un engagement.
+        LEVER | Réduisez le périmètre.
+        COUNTEROFFER | « Je peux maintenir ce prix. »
+        NEXT | Confirmez le volume.
+        """)
+        XCTAssertEqual(strategy.lines.map(\.kind), [.diagnosis, .lever, .lever, .counteroffer, .next])
+        XCTAssertEqual(strategy.lines[1].text, "Proposez un engagement.")
+        let shared = strategy.plainText(language: "fr")
+        XCTAssertTrue(shared.contains("Pistes de négociation\n• Proposez"))
+        XCTAssertFalse(shared.contains("*"))
+        XCTAssertFalse(shared.contains("LEVER"))
+    }
+
+    func testCoachFallbackFormattingPreservesWordsInMalformedEnglishOutput() {
+        let strategy = CoachStrategyText("## Diagnosis\n* Protect the **floor**.\n2. Ask for volume.\n***\nPlain advice.")
+        XCTAssertEqual(strategy.lines.map(\.kind), [.heading, .bullet, .bullet, .paragraph])
+        XCTAssertEqual(strategy.lines.map(\.text), ["Diagnosis", "Protect the floor.", "Ask for volume.", "Plain advice."])
+    }
 }

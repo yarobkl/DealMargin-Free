@@ -78,4 +78,17 @@ final class StoreScreenshots: XCTestCase {
         XCTAssertFalse(app.keyboards.firstMatch.exists)
         app.terminate()
     }
+
+    @MainActor func test12CoachDisplaysNativeFormatting() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-store-capture", "coach-format", "-store-language", "en"]
+        app.launch()
+        let heading = app.staticTexts["What the numbers say"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 12))
+        XCTAssertTrue(app.staticTexts["Protect your net margin."].exists)
+        XCTAssertTrue(app.staticTexts["Ask for a volume commitment."].exists)
+        let syntax = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "**DIAGNOSIS"))
+        XCTAssertEqual(syntax.count, 0)
+        app.terminate()
+    }
 }
