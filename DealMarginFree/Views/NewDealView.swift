@@ -58,11 +58,11 @@ struct NewDealView: View {
             .onChange(of: settings.commissionRate) { _, value in commission = NSDecimalNumber(decimal: value * 100).stringValue }
             .onChange(of: settings.minimumMarginRate) { _, value in minimumMargin = NSDecimalNumber(decimal: value * 100).stringValue }
             .sheet(item: $calculation) { item in
-                DealResultView(input: item.input, result: item.result, onSave: { name in
-                    modelContext.insert(Deal(input: item.input, result: item.result, name: name))
-                }, languageCode: settings.languageCode, onSaveSimulation: { optimized, name in
+                DealResultView(input: item.input, result: item.result, onSave: { name, client in
+                    modelContext.insert(Deal(input: item.input, result: item.result, name: name, clientName: client))
+                }, languageCode: settings.languageCode, onSaveSimulation: { optimized, name, client in
                     modelContext.insert(Deal(input: optimized, result: DealCalculator().calculate(optimized),
-                                             name: name, discountReferenceUnitPrice: item.input.listPrice))
+                                             name: name, discountReferenceUnitPrice: item.input.listPrice, clientName: client))
                 })
             }
         }

@@ -27,11 +27,14 @@ final class Deal {
     var riskRawValue: String
     // Older saved simulations did not preserve the original catalogue price.
     var discountReferenceUnitPrice: Decimal? = nil
+    var clientName: String? = nil
 
-    init(input: DealInput, result: DealResult, name: String = "", discountReferenceUnitPrice: Decimal? = nil) {
+    init(input: DealInput, result: DealResult, name: String = "", discountReferenceUnitPrice: Decimal? = nil, clientName: String? = nil) {
         self.id = UUID()
         self.createdAt = .now
-        self.name = name
+        self.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let client = (clientName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        self.clientName = client.isEmpty ? nil : client
         self.currencyCode = input.currencyCode
         self.listPrice = input.listPrice
         self.costPrice = input.costPrice

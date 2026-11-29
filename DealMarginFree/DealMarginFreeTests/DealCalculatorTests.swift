@@ -51,6 +51,7 @@ final class DealCalculatorTests: XCTestCase {
         let reader = ModelContext(container)
         let persisted = try XCTUnwrap(reader.fetch(FetchDescriptor<Deal>()).first)
         XCTAssertNil(persisted.discountReferenceUnitPrice)
+        XCTAssertNil(persisted.clientName)
         XCTAssertEqual(persisted.savedInput, saved)
         XCTAssertEqual(calculator.calculate(persisted.savedInput).companyProfit, 3025)
         XCTAssertEqual(DealCalculator.netPriceForPreset(10, referenceUnitPrice: persisted.savedInput.listPrice,
@@ -79,5 +80,30 @@ final class DealCalculatorTests: XCTestCase {
         XCTAssertEqual(record.savedInput.listPrice, 9000)
         XCTAssertEqual(DealCalculator.netPriceForPreset(5, referenceUnitPrice: record.discountReferenceUnitPrice ?? record.savedInput.listPrice,
                                                        quantity: record.savedInput.quantity), 9500)
+    }
+
+    @MainActor
+    func testClientAndTitleSurviveReloadAndSavingAResumedOffer() throws {
+        let container = try ModelContainer(for: Deal.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        let input = DealInput(currencyCode: "EUR", listPrice: 10000, costPrice: 6000, quantity: 1,
+                              discountRate: 0.05, commissionRate: 0.05, minimumMarginRate: 0.25)
+        let result = DealCalculator().calculate(input)
+        context.insert(Deal(input: input, result: result, name: " Équipement ", clientName: " Société Exemple "))
+        context.insert(Deal(input: input, result: result, name: "   ", clientName: "  "))
+        try context.save()
+
+        let reader = ModelContext(container)
+        let records = try reader.fetch(FetchDescriptor<Deal>())
+        let saved = try XCTUnwrap(records.first { $0.name == "Équipement" })
+        let anonymous = try XCTUnwrap(records.first { $0.name.isEmpty })
+        XCTAssertEqual(saved.clientName, "Société Exemple")
+        XCTAssertNil(anonymous.clientName)
+
+        reader.insert(Deal(input: saved.savedInput, result: result, name: saved.name, clientName: saved.clientName))
+        try reader.save()
+        let copies = try ModelContext(container).fetch(FetchDescriptor<Deal>())
+            .filter { $0.name == "Équipement" && $0.clientName == "Société Exemple" }
+        XCTAssertEqual(copies.count, 2)
     }
 }

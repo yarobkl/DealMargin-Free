@@ -7,13 +7,15 @@ import FoundationModels
 struct DealResultView: View {
     let input: DealInput
     let result: DealResult
-    let onSave: (String) -> Void
+    let onSave: (String, String?) -> Void
     var languageCode: String = "en"
-    var onSaveSimulation: ((DealInput, String) -> Void)? = nil
+    var onSaveSimulation: ((DealInput, String, String?) -> Void)? = nil
     var savedName: String = ""
+    var savedClientName: String? = nil
     var discountReferenceUnitPrice: Decimal? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var dealName = ""
+    @State private var clientName = ""
     @State private var price: Double = 0
     @State private var cost: Double = 0
     @State private var commission: Double = 0
@@ -112,8 +114,14 @@ struct DealResultView: View {
                             floor: floorPrice, quantity: input.quantity))
                     }
                     panel {
-                        TextField(tr("Deal name (optional)", languageCode), text: $dealName).textFieldStyle(.roundedBorder)
-                        Button { onSave(dealName); dismiss() } label: {
+                        TextField(tr("Client or company (optional)", languageCode), text: $clientName)
+                            .textFieldStyle(.roundedBorder)
+                            .textContentType(.organizationName)
+                            .accessibilityIdentifier("offerClient")
+                        TextField(tr("Offer title (optional)", languageCode), text: $dealName)
+                            .textFieldStyle(.roundedBorder)
+                            .accessibilityIdentifier("offerTitle")
+                        Button { onSave(dealName, clientName); dismiss() } label: {
                             Label(discountReferenceUnitPrice == nil
                                   ? l("Save original offer", "Enregistrer l’offre initiale", "Guardar oferta inicial")
                                   : l("Save a copy", "Enregistrer une copie", "Guardar una copia"),
@@ -121,8 +129,7 @@ struct DealResultView: View {
                         }.buttonStyle(.borderedProminent).controlSize(.large)
                         if let onSaveSimulation, let optimized = simulatedInput {
                             Button {
-                                let name = dealName.trimmingCharacters(in: .whitespacesAndNewlines)
-                                onSaveSimulation(optimized, (name.isEmpty ? l("Offer", "Offre", "Oferta") : name) + " — " + l("Simulation", "Simulation", "Simulación"))
+                                onSaveSimulation(optimized, dealName, clientName)
                                 dismiss()
                             } label: {
                                 Label(l("Save simulated offer", "Enregistrer la simulation", "Guardar simulación"), systemImage: "square.and.arrow.down").frame(maxWidth: .infinity)
@@ -136,6 +143,7 @@ struct DealResultView: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close", languageCode)) { dismiss() } } }
             .onAppear {
                 dealName = savedName
+                clientName = savedClientName ?? ""
                 reset()
             }
         }

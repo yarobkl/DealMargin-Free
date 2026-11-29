@@ -15,7 +15,13 @@ struct SavedDealsView: View {
                 } else {
                     ForEach(deals) { deal in
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(deal.name.isEmpty ? tr("Untitled deal", languageCode) : deal.name).font(.headline)
+                            Text(deal.name.isEmpty ? deal.clientName ?? tr("Untitled deal", languageCode) : deal.name)
+                                .font(.headline)
+                            if !deal.name.isEmpty, let clientName = deal.clientName {
+                                Text(clientName)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
                             Text("\(tr(deal.risk.rawValue, languageCode)) · \(deal.createdAt, format: .dateTime.month().day())")
                                 .font(.caption).foregroundStyle(.secondary)
                             Text(tr("Profit", languageCode) + " " + deal.companyProfit.formatted(.currency(code: deal.currencyCode)))
@@ -38,13 +44,13 @@ struct SavedDealsView: View {
                 let calculator = DealCalculator()
                 let result = calculator.calculate(input)
                 let reference = offer.discountReferenceUnitPrice ?? input.listPrice
-                DealResultView(input: input, result: result, onSave: { name in
+                DealResultView(input: input, result: result, onSave: { name, client in
                     modelContext.insert(Deal(input: input, result: result, name: name,
-                                             discountReferenceUnitPrice: reference))
-                }, languageCode: languageCode, onSaveSimulation: { simulated, name in
+                                             discountReferenceUnitPrice: reference, clientName: client))
+                }, languageCode: languageCode, onSaveSimulation: { simulated, name, client in
                     modelContext.insert(Deal(input: simulated, result: calculator.calculate(simulated),
-                                             name: name, discountReferenceUnitPrice: reference))
-                }, savedName: offer.name, discountReferenceUnitPrice: reference)
+                                             name: name, discountReferenceUnitPrice: reference, clientName: client))
+                }, savedName: offer.name, savedClientName: offer.clientName, discountReferenceUnitPrice: reference)
             }
         }
     }
