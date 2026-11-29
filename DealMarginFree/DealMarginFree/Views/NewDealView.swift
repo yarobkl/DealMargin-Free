@@ -3,14 +3,17 @@ import SwiftData
 
 struct NewDealView: View {
     let settings: AppSettings
+    var savedOffer: Deal? = nil
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @State private var listPrice = ""
     @State private var costPrice = ""
     @State private var quantity = "1"
-    @State private var discount = "0"
-    @State private var commission = "5"
-    @State private var minimumMargin = "20"
-    @FocusState private var editing: Bool
+    @State private var discount: Decimal = 0
+    @State private var commission: Decimal = 5
+    @State private var minimumMargin: Decimal = 20
+    private enum Field: Hashable { case list, cost, quantity }
+    @FocusState private var editing: Field?
     private struct Calculation: Identifiable {
         let id = UUID()
         let input: DealInput
@@ -18,63 +21,169 @@ struct NewDealView: View {
     }
     @State private var calculation: Calculation?
 
-    init(settings: AppSettings) {
+    init(settings: AppSettings, savedOffer: Deal? = nil) {
         self.settings = settings
-        _commission = State(initialValue: NSDecimalNumber(decimal: settings.commissionRate * 100).stringValue)
-        _minimumMargin = State(initialValue: NSDecimalNumber(decimal: settings.minimumMarginRate * 100).stringValue)
+        self.savedOffer = savedOffer
+        let saved = savedOffer?.savedInput
+        let separator = Locale(identifier: settings.languageCode).decimalSeparator ?? "."
+        _listPrice = State(initialValue: saved.map {
+            NSDecimalNumber(decimal: $0.listPrice).stringValue.replacingOccurrences(of: ".", with: separator)
+        } ?? "")
+        _costPrice = State(initialValue: saved.map {
+            NSDecimalNumber(decimal: $0.costPrice).stringValue.replacingOccurrences(of: ".", with: separator)
+        } ?? "")
+        _quantity = State(initialValue: saved.map { String($0.quantity) } ?? "1")
+        _discount = State(initialValue: (saved?.discountRate ?? 0) * 100)
+        _commission = State(initialValue: (saved?.commissionRate ?? settings.commissionRate) * 100)
+        _minimumMargin = State(initialValue: (saved?.minimumMarginRate ?? settings.minimumMarginRate) * 100)
     }
 
+    private var currencyCode: String { savedOffer?.currencyCode ?? settings.currencyCode }
     private var input: DealInput? {
-        guard let list = Decimal(string: listPrice.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX")),
-              let cost = Decimal(string: costPrice.replacingOccurrences(of: ",", with: ".")),
-              let qty = Int(quantity), let discountValue = Decimal(string: discount.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX")),
-              let commissionValue = Decimal(string: commission.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX")), let marginValue = Decimal(string: minimumMargin.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX")) else { return nil }
-        guard list > 0, cost >= 0, qty > 0, qty <= 1000000000, (0...100).contains(discountValue), (0...100).contains(commissionValue), (0...100).contains(marginValue) else { return nil }
-        return DealInput(currencyCode: settings.currencyCode, listPrice: list, costPrice: cost, quantity: qty, discountRate: discountValue / 100, commissionRate: commissionValue / 100, minimumMarginRate: marginValue / 100)
+        guard let list = DealCalculator.parseEnteredPrice(listPrice), let cost = DealCalculator.parseEnteredPrice(costPrice),
+              let qty = Int(quantity), list > 0, qty > 0, qty <= 1000000000 else { return nil }
+        return DealInput(currencyCode: currencyCode, listPrice: list, costPrice: cost, quantity: qty,
+                         discountRate: discount / 100, commissionRate: commission / 100, minimumMarginRate: minimumMargin / 100)
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section(tr("Deal inputs", settings.languageCode)) {
-                    moneyField(tr("List price", settings.languageCode), text: $listPrice)
-                    moneyField(tr("Cost price", settings.languageCode), text: $costPrice)
-                    numberField(tr("Quantity", settings.languageCode), text: $quantity)
-                    percentField(tr("Discount", settings.languageCode), text: $discount)
-                    percentField(tr("Commission", settings.languageCode), text: $commission)
-                    percentField(tr("Minimum margin", settings.languageCode), text: $minimumMargin)
+                    numberField(tr("List price", settings.languageCode) + " (" + currencyCode + ")", text: $listPrice, field: .list)
+                    numberField(tr("Cost price", settings.languageCode) + " (" + currencyCode + ")", text: $costPrice, field: .cost)
+                    numberField(tr("Quantity", settings.languageCode), text: $quantity, field: .quantity)
+                    PercentageWheelRow(title: tr("Discount", settings.languageCode), selection: $discount, languageCode: settings.languageCode)
+                    PercentageWheelRow(title: tr("Commission", settings.languageCode), selection: $commission, languageCode: settings.languageCode)
+                    PercentageWheelRow(title: tr("Minimum margin", settings.languageCode), selection: $minimumMargin, languageCode: settings.languageCode)
                 }
                 Section {
                     Button(tr("Calculate deal", settings.languageCode)) {
                         guard let input else { return }
-                        editing = false
+                        editing = nil
                         calculation = Calculation(input: input, result: DealCalculator().calculate(input))
                     }
                     .disabled(input == nil)
                 }
             }
-            .navigationTitle(tr("New Deal", settings.languageCode))
-            .toolbar { ToolbarItemGroup(placement: .keyboard) { Spacer(); Button(tr("Done", settings.languageCode)) { editing = false } } }
-            .onChange(of: settings.commissionRate) { _, value in commission = NSDecimalNumber(decimal: value * 100).stringValue }
-            .onChange(of: settings.minimumMarginRate) { _, value in minimumMargin = NSDecimalNumber(decimal: value * 100).stringValue }
+            .navigationTitle(tr(savedOffer == nil ? "New Deal" : "Edit offer", settings.languageCode))
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button(tr("Done", settings.languageCode)) { editing = nil }
+                }
+                if savedOffer != nil {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(tr("Close", settings.languageCode)) { dismiss() }
+                    }
+                }
+            }
+            .onChange(of: settings.commissionRate) { _, value in
+                if savedOffer == nil { commission = value * 100 }
+            }
+            .onChange(of: settings.minimumMarginRate) { _, value in
+                if savedOffer == nil { minimumMargin = value * 100 }
+            }
             .sheet(item: $calculation) { item in
+                let reference = savedOffer.flatMap {
+                    $0.listPrice == item.input.listPrice ? $0.discountReferenceUnitPrice : nil
+                } ?? item.input.listPrice
                 DealResultView(input: item.input, result: item.result, onSave: { name, client in
-                    modelContext.insert(Deal(input: item.input, result: item.result, name: name, clientName: client))
+                    if let savedOffer {
+                        savedOffer.apply(input: item.input, result: item.result, name: name, clientName: client,
+                                         discountReferenceUnitPrice: reference == item.input.listPrice ? nil : reference)
+                    } else {
+                        modelContext.insert(Deal(input: item.input, result: item.result, name: name, clientName: client))
+                    }
                 }, languageCode: settings.languageCode, onSaveSimulation: { optimized, name, client in
                     modelContext.insert(Deal(input: optimized, result: DealCalculator().calculate(optimized),
-                                             name: name, discountReferenceUnitPrice: item.input.listPrice, clientName: client))
-                })
+                                             name: name, discountReferenceUnitPrice: reference, clientName: client))
+                }, savedName: savedOffer?.name ?? "", savedClientName: savedOffer?.clientName,
+                   discountReferenceUnitPrice: savedOffer == nil ? nil : reference, isEditingSavedOffer: savedOffer != nil)
             }
         }
     }
 
-    private func moneyField(_ title: String, text: Binding<String>) -> some View {
-        LabeledContent(title + " (" + settings.currencyCode + ")") { TextField("0", text: text).keyboardType(.decimalPad).multilineTextAlignment(.trailing).focused($editing) }
+    private func numberField(_ title: String, text: Binding<String>, field: Field) -> some View {
+        HStack(spacing: 12) {
+            Text(title).onTapGesture { editing = field }.accessibilityHidden(true)
+            TextField(title, text: text, prompt: Text("0"))
+                .keyboardType(field == .quantity ? .numberPad : .decimalPad)
+                .multilineTextAlignment(.trailing)
+                .focused($editing, equals: field)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityLabel(title)
+        }
     }
-    private func numberField(_ title: String, text: Binding<String>) -> some View {
-        LabeledContent(title) { TextField("0", text: text).keyboardType(.numberPad).multilineTextAlignment(.trailing).focused($editing) }
+}
+
+/// A picker with independent integer and hundredth wheels; any value from 0 to 100% remains selectable.
+struct PercentageWheelRow: View {
+    let title: String
+    @Binding var selection: Decimal
+    let languageCode: String
+    @State private var presented = false
+    @State private var whole = 0
+    @State private var cents = 0
+
+    private var locale: Locale { Locale(identifier: languageCode) }
+    private var value: String {
+        (selection / 100).formatted(.percent.precision(.fractionLength(0...2)).locale(locale))
     }
-    private func percentField(_ title: String, text: Binding<String>) -> some View {
-        LabeledContent(title + " (%)") { TextField("0", text: text).keyboardType(.decimalPad).multilineTextAlignment(.trailing).focused($editing) }
+
+    var body: some View {
+        Button {
+            let scaled = Int((NSDecimalNumber(decimal: min(100, max(0, selection))).doubleValue * 100).rounded())
+            whole = scaled / 100
+            cents = scaled % 100
+            presented = true
+        } label: {
+            HStack {
+                Text(title).foregroundStyle(Color.primary)
+                Spacer()
+                Text(value).monospacedDigit().foregroundStyle(Color.primary)
+                Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
+        .sheet(isPresented: $presented) {
+            NavigationStack {
+                HStack(spacing: 4) {
+                    Picker(title, selection: $whole) {
+                        ForEach(0...100, id: \.self) { Text(String($0)).tag($0) }
+                    }
+                    .pickerStyle(.wheel)
+                    .accessibilityLabel(tr("Whole percent", languageCode))
+                    Text(locale.decimalSeparator ?? ".").accessibilityHidden(true)
+                    Picker(title, selection: $cents) {
+                        ForEach(0..<100, id: \.self) { Text(String(format: "%02d", $0)).tag($0) }
+                    }
+                    .pickerStyle(.wheel)
+                    .disabled(whole == 100)
+                    .accessibilityLabel(tr("Hundredths of a percent", languageCode))
+                    Text("%").accessibilityHidden(true)
+                }
+                .padding()
+                .onChange(of: whole) { _, next in if next == 100 { cents = 0 } }
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(tr("Cancel", languageCode)) { presented = false }
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(tr("Done", languageCode)) {
+                            selection = Decimal(whole) + Decimal(whole == 100 ? 0 : cents) / 100
+                            presented = false
+                        }
+                    }
+                }
+            }
+            .presentationDetents([.medium, .large])
+        }
     }
 }

@@ -106,4 +106,29 @@ final class DealCalculatorTests: XCTestCase {
             .filter { $0.name == "Équipement" && $0.clientName == "Société Exemple" }
         XCTAssertEqual(copies.count, 2)
     }
+
+    func testPriceTypingAcceptsDecimalCommaAndPointWithoutParsingInvalidData() {
+        XCTAssertEqual(DealCalculator.parseEnteredPrice("1250,75"), 1250.75)
+        XCTAssertEqual(DealCalculator.parseEnteredPrice("1250.75"), 1250.75)
+        XCTAssertEqual(DealCalculator.parseEnteredPrice("0"), 0)
+        for invalid in ["", "-10", "12,50.60", "12x", "1 250,50"] {
+            XCTAssertNil(DealCalculator.parseEnteredPrice(invalid), invalid)
+        }
+    }
+
+    func testEditingKeepsSavedOfferIdentityAndRestoresVerbatimInputs() {
+        var input = DealInput(currencyCode: "EUR", listPrice: 10000, costPrice: 6000, quantity: 1,
+                              discountRate: 0.05, commissionRate: 0.05, minimumMarginRate: 0.25)
+        let engine = DealCalculator()
+        let record = Deal(input: input, result: engine.calculate(input), name: "Cuisine", clientName: "Client démo")
+        let id = record.id
+        input.listPrice = 12000
+        input.costPrice = 6800
+        record.apply(input: input, result: engine.calculate(input), name: record.name,
+                     clientName: record.clientName, discountReferenceUnitPrice: nil)
+        XCTAssertEqual(record.id, id)
+        XCTAssertEqual(record.savedInput, input)
+        XCTAssertEqual(record.name, "Cuisine")
+        XCTAssertEqual(record.clientName, "Client démo")
+    }
 }

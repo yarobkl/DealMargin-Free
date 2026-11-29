@@ -13,6 +13,9 @@ struct DealResultView: View {
     var savedName: String = ""
     var savedClientName: String? = nil
     var discountReferenceUnitPrice: Decimal? = nil
+    var isEditingSavedOffer = false
+    private enum AmountField: Hashable { case price, cost }
+    @FocusState private var focusedAmount: AmountField?
     @Environment(\.dismiss) private var dismiss
     @State private var dealName = ""
     @State private var clientName = ""
@@ -27,6 +30,15 @@ struct DealResultView: View {
     private func d(_ value: Decimal) -> Double { NSDecimalNumber(decimal: value).doubleValue }
     private var referenceUnitPrice: Decimal { discountReferenceUnitPrice ?? input.listPrice }
     private let discountPresets = [5, 10, 15]
+    private var totalListPrice: Double { d(referenceUnitPrice) * Double(input.quantity) }
+    private var discountPercent: Binding<Decimal> {
+        Binding(get: {
+            guard totalListPrice > 0 else { return 0 }
+            return Decimal(min(100, max(0, (1 - price / totalListPrice) * 100)))
+        }, set: {
+            price = d(referenceUnitPrice * Decimal(input.quantity) * (1 - $0 / 100))
+        })
+    }
     private var originalCost: Double { d(input.costPrice) * Double(input.quantity) }
     private var profit: Double { price * (1 - commission / 100) - cost }
     private var margin: Double { price > 0 ? profit / price * 100 : 0 }
@@ -85,10 +97,13 @@ struct DealResultView: View {
                     panel {
                         Label(l("Smart simulator", "Simulateur intelligent", "Simulador inteligente"), systemImage: "slider.horizontal.3").font(.title2.bold())
                         discountShortcuts
-                        control(l("Net selling price", "Prix net de vente", "Precio neto"), value: $price, upper: max(1, d(result.netPrice) * 3, originalCost * 3, d(referenceUnitPrice) * Double(input.quantity)), display: money(price))
-                        control(l("Total cost", "Coût total", "Coste total"), value: $cost, upper: max(1, originalCost * 2), display: money(cost))
-                        control(tr("Commission", languageCode), value: $commission, upper: 100, display: percent(commission))
-                        control(l("Net margin target", "Objectif de marge nette", "Objetivo de margen neto"), value: $target, upper: 100, display: percent(target))
+                        PercentageWheelRow(title: tr("Discount", languageCode), selection: discountPercent, languageCode: languageCode)
+                            .disabled(totalListPrice <= 0)
+                        amountField(l("Net selling price", "Prix net de vente", "Precio neto"), value: $price, field: .price)
+                        amountField(l("Total cost", "Coût total", "Coste total"), value: $cost, field: .cost)
+                        PercentageWheelRow(title: tr("Commission", languageCode), selection: decimalBinding($commission), languageCode: languageCode)
+                        PercentageWheelRow(title: l("Net margin target", "Objectif de marge nette", "Objetivo de margen neto"),
+                                           selection: decimalBinding($target), languageCode: languageCode)
                         Divider()
                         metric(l("Simulated profit", "Bénéfice simulé", "Beneficio simulado"), money(profit))
                         Text(percent(margin)).font(.largeTitle.bold()).foregroundStyle(statusColor)
@@ -122,7 +137,7 @@ struct DealResultView: View {
                             .textFieldStyle(.roundedBorder)
                             .accessibilityIdentifier("offerTitle")
                         Button { onSave(dealName, clientName); dismiss() } label: {
-                            Label(discountReferenceUnitPrice == nil
+                            Label(isEditingSavedOffer ? tr("Save changes", languageCode) : discountReferenceUnitPrice == nil
                                   ? l("Save original offer", "Enregistrer l’offre initiale", "Guardar oferta inicial")
                                   : l("Save a copy", "Enregistrer une copie", "Guardar una copia"),
                                   systemImage: "tray.and.arrow.down").frame(maxWidth: .infinity)
@@ -140,7 +155,13 @@ struct DealResultView: View {
             }
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle(tr("Deal Result", languageCode))
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close", languageCode)) { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Close", languageCode)) { dismiss() } }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button(tr("Done", languageCode)) { focusedAmount = nil }
+                }
+            }
             .onAppear {
                 dealName = savedName
                 clientName = savedClientName ?? ""
@@ -148,6 +169,25 @@ struct DealResultView: View {
             }
         }
     }
+    private func decimalBinding(_ value: Binding<Double>) -> Binding<Decimal> {
+        Binding(get: { Decimal(value.wrappedValue) }, set: { value.wrappedValue = d($0) })
+    }
+
+    private func amountField(_ title: String, value: Binding<Double>, field: AmountField) -> some View {
+        HStack {
+            Text(title).onTapGesture { focusedAmount = field }.accessibilityHidden(true)
+            TextField(title, value: Binding(get: { value.wrappedValue }, set: {
+                if $0.isFinite { value.wrappedValue = max(0, $0) }
+            }), format: .number.grouping(.never).locale(Locale(identifier: languageCode)))
+                .keyboardType(.decimalPad)
+                .focused($focusedAmount, equals: field)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .accessibilityLabel(title)
+        }
+    }
+
     private var discountShortcuts: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(l("Discount on list price", "Remise sur le prix catalogue", "Descuento sobre el precio de lista"))

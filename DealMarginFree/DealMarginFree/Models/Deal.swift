@@ -51,6 +51,26 @@ final class Deal {
         self.discountReferenceUnitPrice = discountReferenceUnitPrice
     }
 
+    func apply(input: DealInput, result: DealResult, name: String, clientName: String?, discountReferenceUnitPrice: Decimal?) {
+        self.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let client = (clientName ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        self.clientName = client.isEmpty ? nil : client
+        self.discountReferenceUnitPrice = discountReferenceUnitPrice
+        currencyCode = input.currencyCode
+        listPrice = input.listPrice
+        costPrice = input.costPrice
+        quantity = input.quantity
+        discountRate = input.discountRate
+        commissionRate = input.commissionRate
+        minimumMarginRate = input.minimumMarginRate
+        netPrice = result.netPrice
+        grossMargin = result.grossMargin
+        commissionAmount = result.commissionAmount
+        companyProfit = result.companyProfit
+        maxSafeDiscountRate = result.maxSafeDiscountRate
+        riskRawValue = result.risk.rawValue
+    }
+
     var savedInput: DealInput {
         DealInput(currencyCode: currencyCode, listPrice: listPrice, costPrice: costPrice,
                   quantity: quantity, discountRate: discountRate, commissionRate: commissionRate,

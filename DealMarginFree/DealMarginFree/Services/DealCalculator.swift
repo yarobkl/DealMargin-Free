@@ -21,6 +21,13 @@ struct DealResult: Equatable {
 }
 
 struct DealCalculator {
+    /// Accept the decimal comma or point, but reject ambiguous grouping and partial parses.
+    static func parseEnteredPrice(_ text: String) -> Decimal? {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard value.range(of: #"^[0-9]+([,.][0-9]+)?$"#, options: .regularExpression) != nil else { return nil }
+        return Decimal(string: value.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX"))
+    }
+
     /// A preset is an absolute discount on the catalogue total, never on the current simulation.
     static func netPriceForPreset(_ percent: Int, referenceUnitPrice: Decimal, quantity: Int) -> Decimal {
         let rate = Decimal(min(max(percent, 0), 100)) / 100

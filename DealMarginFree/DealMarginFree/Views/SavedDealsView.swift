@@ -2,9 +2,11 @@ import SwiftData
 import SwiftUI
 
 struct SavedDealsView: View {
-    var languageCode: String = "en"
+    let settings: AppSettings
+    private var languageCode: String { settings.languageCode }
     @Environment(\.modelContext) private var modelContext
     @State private var selectedOffer: Deal?
+    @State private var editedOffer: Deal?
     @Query(sort: \Deal.createdAt, order: .reverse) private var deals: [Deal]
 
     var body: some View {
@@ -14,17 +16,28 @@ struct SavedDealsView: View {
                     ContentUnavailableView(tr("No saved deals", languageCode), systemImage: "tray", description: Text(tr("Your saved calculations will appear here.", languageCode)))
                 } else {
                     ForEach(deals) { deal in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(deal.name.isEmpty ? deal.clientName ?? tr("Untitled deal", languageCode) : deal.name)
-                                .font(.headline)
-                            if !deal.name.isEmpty, let clientName = deal.clientName {
-                                Text(clientName)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Button {
+                                editedOffer = deal
+                            } label: {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(deal.name.isEmpty ? deal.clientName ?? tr("Untitled deal", languageCode) : deal.name)
+                                        .font(.headline)
+                                    if !deal.name.isEmpty, let clientName = deal.clientName {
+                                        Text(clientName)
+                                            .font(.subheadline)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    Text("\(tr(deal.risk.rawValue, languageCode)) · \(deal.createdAt, format: .dateTime.month().day())")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                    Text(tr("Profit", languageCode) + " " + deal.companyProfit.formatted(.currency(code: deal.currencyCode)))
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
                             }
-                            Text("\(tr(deal.risk.rawValue, languageCode)) · \(deal.createdAt, format: .dateTime.month().day())")
-                                .font(.caption).foregroundStyle(.secondary)
-                            Text(tr("Profit", languageCode) + " " + deal.companyProfit.formatted(.currency(code: deal.currencyCode)))
+                            .buttonStyle(.borderless)
+                            .foregroundStyle(Color.primary)
+                            .accessibilityIdentifier("editSavedOffer")
                             Button {
                                 selectedOffer = deal
                             } label: {
@@ -39,6 +52,9 @@ struct SavedDealsView: View {
             }
             .navigationTitle(tr("Saved Deals", languageCode))
             .toolbar { EditButton().environment(\.locale, Locale(identifier: languageCode)) }
+            .sheet(item: $editedOffer) { offer in
+                NewDealView(settings: settings, savedOffer: offer)
+            }
             .sheet(item: $selectedOffer) { offer in
                 let input = offer.savedInput
                 let calculator = DealCalculator()
