@@ -27,6 +27,7 @@ func tr(_ key: String, _ language: String) -> String {
         "Minimum margin (%)": ["Marge minimale (%)", "Margen mínimo (%)"],
         "Commission (%)": ["Commission (%)", "Comisión (%)"],
         "Privacy": ["Confidentialité", "Privacidad"],
+        "Resume offer": ["Reprendre l’offre", "Retomar la oferta"],
         "Your deals stay on this device. DealMargin Free does not require an account or a network connection.": ["Vos offres restent sur cet appareil. Aucun compte ni connexion nécessaire.", "Tus ofertas permanecen en este dispositivo. No se requiere cuenta ni conexión."],
         "Deal inputs": ["Données de l’offre", "Datos de la oferta"],
         "List price": ["Prix de vente initial", "Precio de lista"],

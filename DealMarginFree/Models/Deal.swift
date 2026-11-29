@@ -25,8 +25,10 @@ final class Deal {
     var companyProfit: Decimal
     var maxSafeDiscountRate: Decimal
     var riskRawValue: String
+    // Older saved simulations did not preserve the original catalogue price.
+    var discountReferenceUnitPrice: Decimal? = nil
 
-    init(input: DealInput, result: DealResult, name: String = "") {
+    init(input: DealInput, result: DealResult, name: String = "", discountReferenceUnitPrice: Decimal? = nil) {
         self.id = UUID()
         self.createdAt = .now
         self.name = name
@@ -43,6 +45,13 @@ final class Deal {
         self.companyProfit = result.companyProfit
         self.maxSafeDiscountRate = result.maxSafeDiscountRate
         self.riskRawValue = result.risk.rawValue
+        self.discountReferenceUnitPrice = discountReferenceUnitPrice
+    }
+
+    var savedInput: DealInput {
+        DealInput(currencyCode: currencyCode, listPrice: listPrice, costPrice: costPrice,
+                  quantity: quantity, discountRate: discountRate, commissionRate: commissionRate,
+                  minimumMarginRate: minimumMarginRate)
     }
 
     var risk: DealRisk { DealRisk(rawValue: riskRawValue) ?? .review }

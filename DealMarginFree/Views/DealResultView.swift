@@ -10,6 +10,8 @@ struct DealResultView: View {
     let onSave: (String) -> Void
     var languageCode: String = "en"
     var onSaveSimulation: ((DealInput, String) -> Void)? = nil
+    var savedName: String = ""
+    var discountReferenceUnitPrice: Decimal? = nil
     @Environment(\.dismiss) private var dismiss
     @State private var dealName = ""
     @State private var price: Double = 0
@@ -21,6 +23,8 @@ struct DealResultView: View {
         languageCode == "fr" ? fr : languageCode == "es" ? es : en
     }
     private func d(_ value: Decimal) -> Double { NSDecimalNumber(decimal: value).doubleValue }
+    private var referenceUnitPrice: Decimal { discountReferenceUnitPrice ?? input.listPrice }
+    private let discountPresets = [5, 10, 15]
     private var originalCost: Double { d(input.costPrice) * Double(input.quantity) }
     private var profit: Double { price * (1 - commission / 100) - cost }
     private var margin: Double { price > 0 ? profit / price * 100 : 0 }
@@ -78,7 +82,8 @@ struct DealResultView: View {
                     }
                     panel {
                         Label(l("Smart simulator", "Simulateur intelligent", "Simulador inteligente"), systemImage: "slider.horizontal.3").font(.title2.bold())
-                        control(l("Net selling price", "Prix net de vente", "Precio neto"), value: $price, upper: max(1, d(result.netPrice) * 3, originalCost * 3), display: money(price))
+                        discountShortcuts
+                        control(l("Net selling price", "Prix net de vente", "Precio neto"), value: $price, upper: max(1, d(result.netPrice) * 3, originalCost * 3, d(referenceUnitPrice) * Double(input.quantity)), display: money(price))
                         control(l("Total cost", "Coût total", "Coste total"), value: $cost, upper: max(1, originalCost * 2), display: money(cost))
                         control(tr("Commission", languageCode), value: $commission, upper: 100, display: percent(commission))
                         control(l("Net margin target", "Objectif de marge nette", "Objetivo de margen neto"), value: $target, upper: 100, display: percent(target))
@@ -109,7 +114,10 @@ struct DealResultView: View {
                     panel {
                         TextField(tr("Deal name (optional)", languageCode), text: $dealName).textFieldStyle(.roundedBorder)
                         Button { onSave(dealName); dismiss() } label: {
-                            Label(l("Save original offer", "Enregistrer l’offre initiale", "Guardar oferta inicial"), systemImage: "tray.and.arrow.down").frame(maxWidth: .infinity)
+                            Label(discountReferenceUnitPrice == nil
+                                  ? l("Save original offer", "Enregistrer l’offre initiale", "Guardar oferta inicial")
+                                  : l("Save a copy", "Enregistrer une copie", "Guardar una copia"),
+                                  systemImage: "tray.and.arrow.down").frame(maxWidth: .infinity)
                         }.buttonStyle(.borderedProminent).controlSize(.large)
                         if let onSaveSimulation, let optimized = simulatedInput {
                             Button {
@@ -126,9 +134,41 @@ struct DealResultView: View {
             .background(Color(uiColor: .systemGroupedBackground))
             .navigationTitle(tr("Deal Result", languageCode))
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(tr("Close", languageCode)) { dismiss() } } }
-            .onAppear { reset() }
+            .onAppear {
+                dealName = savedName
+                reset()
+            }
         }
     }
+    private var discountShortcuts: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(l("Discount on list price", "Remise sur le prix catalogue", "Descuento sobre el precio de lista"))
+                .font(.subheadline.weight(.semibold))
+            ViewThatFits(in: .horizontal) {
+                HStack { presetButtons }
+                VStack(alignment: .leading) { presetButtons }
+            }
+            .buttonStyle(.bordered)
+        }
+        .disabled(referenceUnitPrice <= 0 || input.quantity <= 0)
+    }
+
+    @ViewBuilder private var presetButtons: some View {
+        ForEach(discountPresets, id: \.self) { discount in
+            let net = d(DealCalculator.netPriceForPreset(discount,
+                                                         referenceUnitPrice: referenceUnitPrice,
+                                                         quantity: input.quantity))
+            let selected = abs(price - net) < 0.005
+            Button {
+                price = net
+            } label: {
+                Label(percent(Double(discount)), systemImage: selected ? "checkmark.circle.fill" : "tag")
+            }
+            .accessibilityLabel(l("\(discount) percent discount", "Remise de \(discount) pour cent", "Descuento del \(discount) por ciento"))
+            .accessibilityAddTraits(selected ? .isSelected : [])
+        }
+    }
+
     @ViewBuilder private var scenarios: some View {
         let p = d(result.netPrice)
         let c = originalCost

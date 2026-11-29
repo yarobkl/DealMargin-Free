@@ -1,3 +1,4 @@
+import SwiftData
 import XCTest
 @testable import DealMarginFree
 
@@ -36,5 +37,47 @@ final class DealCalculatorTests: XCTestCase {
         let result = DealCalculator().calculate(input)
         XCTAssertGreaterThanOrEqual(result.companyProfit / result.netPrice, 0.20)
         XCTAssertNotEqual(result.risk, .risky)
+    }
+
+    @MainActor
+    func testOlderSavedOfferRehydratesWithoutUsingNewDefaults() throws {
+        let container = try ModelContainer(for: Deal.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let context = container.mainContext
+        let calculator = DealCalculator()
+        let saved = DealInput(currencyCode: "EUR", listPrice: 10000, costPrice: 6000, quantity: 1,
+                              discountRate: 0.05, commissionRate: 0.05, minimumMarginRate: 0.25)
+        context.insert(Deal(input: saved, result: calculator.calculate(saved), name: "Reference"))
+        try context.save()
+        let reader = ModelContext(container)
+        let persisted = try XCTUnwrap(reader.fetch(FetchDescriptor<Deal>()).first)
+        XCTAssertNil(persisted.discountReferenceUnitPrice)
+        XCTAssertEqual(persisted.savedInput, saved)
+        XCTAssertEqual(calculator.calculate(persisted.savedInput).companyProfit, 3025)
+        XCTAssertEqual(DealCalculator.netPriceForPreset(10, referenceUnitPrice: persisted.savedInput.listPrice,
+                                                       quantity: persisted.savedInput.quantity), 9000)
+    }
+
+    func testDiscountPresetsAlwaysUseCatalogueNotPreviousOffer() {
+        let calculator = DealCalculator()
+        for (percent, expectedPrice, expectedProfit, expectedRisk) in
+            [(5, 9500, 3025, DealRisk.safe), (10, 9000, 2550, .review), (15, 8500, 2075, .risky)] {
+            let net = DealCalculator.netPriceForPreset(percent, referenceUnitPrice: 5000, quantity: 2)
+            XCTAssertEqual(net, Decimal(expectedPrice))
+            let result = calculator.calculate(DealInput(currencyCode: "EUR", listPrice: net / 2,
+                                                        costPrice: 3000, quantity: 2, discountRate: 0,
+                                                        commissionRate: 0.05, minimumMarginRate: 0.25))
+            XCTAssertEqual(result.companyProfit, Decimal(expectedProfit))
+            XCTAssertEqual(result.risk, expectedRisk)
+        }
+    }
+
+    func testSavedSimulationRetainsItsCatalogueReferenceIndependentlyOfItsPrice() {
+        let input = DealInput(currencyCode: "EUR", listPrice: 9000, costPrice: 6000, quantity: 1,
+                              discountRate: 0, commissionRate: 0.05, minimumMarginRate: 0.25)
+        let record = Deal(input: input, result: DealCalculator().calculate(input),
+                          discountReferenceUnitPrice: 10000)
+        XCTAssertEqual(record.savedInput.listPrice, 9000)
+        XCTAssertEqual(DealCalculator.netPriceForPreset(5, referenceUnitPrice: record.discountReferenceUnitPrice ?? record.savedInput.listPrice,
+                                                       quantity: record.savedInput.quantity), 9500)
     }
 }

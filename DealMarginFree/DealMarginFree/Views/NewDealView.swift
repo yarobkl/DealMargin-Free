@@ -61,7 +61,8 @@ struct NewDealView: View {
                 DealResultView(input: item.input, result: item.result, onSave: { name in
                     modelContext.insert(Deal(input: item.input, result: item.result, name: name))
                 }, languageCode: settings.languageCode, onSaveSimulation: { optimized, name in
-                    modelContext.insert(Deal(input: optimized, result: DealCalculator().calculate(optimized), name: name))
+                    modelContext.insert(Deal(input: optimized, result: DealCalculator().calculate(optimized),
+                                             name: name, discountReferenceUnitPrice: item.input.listPrice))
                 })
             }
         }

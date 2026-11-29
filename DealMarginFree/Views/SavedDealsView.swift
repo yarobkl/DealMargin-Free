@@ -4,6 +4,7 @@ import SwiftUI
 struct SavedDealsView: View {
     var languageCode: String = "en"
     @Environment(\.modelContext) private var modelContext
+    @State private var selectedOffer: Deal?
     @Query(sort: \Deal.createdAt, order: .reverse) private var deals: [Deal]
 
     var body: some View {
@@ -18,6 +19,13 @@ struct SavedDealsView: View {
                             Text("\(tr(deal.risk.rawValue, languageCode)) · \(deal.createdAt, format: .dateTime.month().day())")
                                 .font(.caption).foregroundStyle(.secondary)
                             Text(tr("Profit", languageCode) + " " + deal.companyProfit.formatted(.currency(code: deal.currencyCode)))
+                            Button {
+                                selectedOffer = deal
+                            } label: {
+                                Label(tr("Resume offer", languageCode), systemImage: "arrow.uturn.forward")
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityIdentifier("resumeSavedOffer")
                         }
                     }
                     .onDelete { indexSet in indexSet.map { deals[$0] }.forEach(modelContext.delete) }
@@ -25,6 +33,19 @@ struct SavedDealsView: View {
             }
             .navigationTitle(tr("Saved Deals", languageCode))
             .toolbar { EditButton().environment(\.locale, Locale(identifier: languageCode)) }
+            .sheet(item: $selectedOffer) { offer in
+                let input = offer.savedInput
+                let calculator = DealCalculator()
+                let result = calculator.calculate(input)
+                let reference = offer.discountReferenceUnitPrice ?? input.listPrice
+                DealResultView(input: input, result: result, onSave: { name in
+                    modelContext.insert(Deal(input: input, result: result, name: name,
+                                             discountReferenceUnitPrice: reference))
+                }, languageCode: languageCode, onSaveSimulation: { simulated, name in
+                    modelContext.insert(Deal(input: simulated, result: calculator.calculate(simulated),
+                                             name: name, discountReferenceUnitPrice: reference))
+                }, savedName: offer.name, discountReferenceUnitPrice: reference)
+            }
         }
     }
 }

@@ -21,6 +21,12 @@ struct DealResult: Equatable {
 }
 
 struct DealCalculator {
+    /// A preset is an absolute discount on the catalogue total, never on the current simulation.
+    static func netPriceForPreset(_ percent: Int, referenceUnitPrice: Decimal, quantity: Int) -> Decimal {
+        let rate = Decimal(min(max(percent, 0), 100)) / 100
+        return max(referenceUnitPrice, 0) * Decimal(max(quantity, 0)) * (1 - rate)
+    }
+
     func calculate(_ input: DealInput) -> DealResult {
         let quantity = Decimal(max(input.quantity, 0))
         let grossPrice = input.listPrice * quantity
