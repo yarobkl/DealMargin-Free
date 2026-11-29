@@ -12,7 +12,25 @@ struct NewDealView: View {
     @State private var discount: Decimal = 0
     @State private var commission: Decimal = 5
     @State private var minimumMargin: Decimal = 20
-    private enum Field: Hashable { case list, cost, quantity }
+    private enum Field: Hashable {
+        case list, cost, quantity
+
+        var next: Field? {
+            switch self {
+            case .list: .cost
+            case .cost: .quantity
+            case .quantity: nil
+            }
+        }
+
+        var accessibilityID: String {
+            switch self {
+            case .list: "offerListPrice"
+            case .cost: "offerCostPrice"
+            case .quantity: "offerQuantity"
+            }
+        }
+    }
     @FocusState private var editing: Field?
     private struct Calculation: Identifiable {
         let id = UUID()
@@ -73,7 +91,10 @@ struct NewDealView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button(tr("Done", settings.displayLanguageCode)) { editing = nil }
+                    Button(tr(editing?.next == nil ? "Done" : "Next", settings.displayLanguageCode)) {
+                        advanceFocus()
+                    }
+                    .accessibilityIdentifier("offerKeyboardAdvance")
                 }
                 if savedOffer != nil {
                     ToolbarItem(placement: .cancellationAction) {
@@ -131,6 +152,10 @@ struct NewDealView: View {
         }
     }
 
+    private func advanceFocus() {
+        editing = editing?.next
+    }
+
     private func numberField(_ title: String, text: Binding<String>, field: Field) -> some View {
         HStack(spacing: 12) {
             Text(title).onTapGesture { editing = field }.accessibilityHidden(true)
@@ -138,8 +163,11 @@ struct NewDealView: View {
                 .keyboardType(field == .quantity ? .numberPad : .decimalPad)
                 .multilineTextAlignment(.trailing)
                 .focused($editing, equals: field)
+                .submitLabel(field.next == nil ? .done : .next)
+                .onSubmit { editing = field.next }
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .accessibilityLabel(title)
+                .accessibilityIdentifier(field.accessibilityID)
         }
     }
 }
@@ -217,4 +245,3 @@ struct PercentageWheelRow: View {
         }
     }
 }
-

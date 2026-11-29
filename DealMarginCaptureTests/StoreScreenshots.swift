@@ -27,4 +27,55 @@ final class StoreScreenshots: XCTestCase {
     @MainActor func test07Simulator() { capture("simulator", label: "Smart simulator", file: "07-simulator-en") }
     @MainActor func test08Comparison() { capture("comparison", label: "Minimum net price for target", file: "08-comparison-en") }
     @MainActor func test09Coach() { capture("coach", label: "Negotiation coach", file: "09-coach-en") }
+
+    @MainActor func test10NumericKeyboardAdvancesThroughNewOffer() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-store-capture", "keyboard", "-store-language", "en"]
+        app.launch()
+        let list = app.textFields["offerListPrice"]
+        let cost = app.textFields["offerCostPrice"]
+        let quantity = app.textFields["offerQuantity"]
+        let step = app.buttons["offerKeyboardAdvance"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 10))
+        list.tap()
+        app.typeText("10000")
+        XCTAssertEqual(list.value as? String, "10000")
+        XCTAssertTrue(step.waitForExistence(timeout: 6))
+        XCTAssertEqual(step.label, "Next")
+        step.tap()
+        app.typeText("6000")
+        XCTAssertEqual(cost.value as? String, "6000")
+        XCTAssertEqual(step.label, "Next")
+        step.tap()
+        app.typeText(XCUIKeyboardKey.delete.rawValue + "2")
+        XCTAssertEqual(quantity.value as? String, "2")
+        XCTAssertEqual(step.label, "Done")
+        step.tap()
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        app.terminate()
+    }
+
+    @MainActor func test11NumericKeyboardAdvancesWhenEditingSavedOffer() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-store-capture", "saved", "-store-language", "en"]
+        app.launch()
+        let offer = app.buttons.matching(identifier: "editSavedOffer").firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 10))
+        offer.tap()
+        let list = app.textFields["offerListPrice"]
+        let cost = app.textFields["offerCostPrice"]
+        let step = app.buttons["offerKeyboardAdvance"].firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 8))
+        let oldCost = cost.value as? String
+        list.tap()
+        XCTAssertTrue(step.waitForExistence(timeout: 6))
+        step.tap()
+        app.typeText("7")
+        XCTAssertNotEqual(cost.value as? String, oldCost)
+        step.tap()
+        XCTAssertEqual(step.label, "Done")
+        step.tap()
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        app.terminate()
+    }
 }
