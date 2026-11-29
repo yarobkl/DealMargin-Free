@@ -139,4 +139,12 @@ final class DealCalculatorTests: XCTestCase {
         XCTAssertEqual(AppSettings.resolveLanguage("system", preferredLanguages: ["de-DE"]), "en")
         XCTAssertEqual(AppSettings.resolveLanguage("fr", preferredLanguages: ["en-US"]), "fr")
     }
+
+    func testQuickSellingPriceAdjustmentPreservesDecimalsAndClampsAtZero() {
+        let amount = Decimal(string: "9145.72")!
+        XCTAssertEqual(DealCalculator.adjustedSellingPrice(amount, delta: -100), Decimal(string: "9045.72"))
+        XCTAssertEqual(DealCalculator.adjustedSellingPrice(amount, delta: 10), Decimal(string: "9155.72"))
+        XCTAssertEqual(DealCalculator.adjustedSellingPrice(9.99, delta: -10), 0)
+        XCTAssertEqual(DealCalculator.adjustedSellingPrice(0, delta: 100), 100)
+    }
 }

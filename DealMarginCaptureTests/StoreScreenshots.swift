@@ -19,12 +19,12 @@ final class StoreScreenshots: XCTestCase {
     }
 
     @MainActor func test01Welcome() { capture("welcome", label: "Know your deal", file: "01-welcome-en") }
-    @MainActor func test02NewOffer() { capture("new", label: "List price", file: "02-new-offer-en") }
+    @MainActor func test02NewOffer() { capture("new", label: "Deal inputs", file: "02-new-offer-en") }
     @MainActor func test03SavedOffers() { capture("saved", label: "Showroom equipment", file: "03-saved-offers-en") }
     @MainActor func test04Settings() { capture("settings", label: "Privacy", file: "04-settings-en") }
     @MainActor func test05Result() { capture("result", label: "Original offer", file: "05-result-en") }
     @MainActor func test06DealIntelligence() { capture("intelligence", label: "Deal Intelligence", file: "06-intelligence-en") }
     @MainActor func test07Simulator() { capture("simulator", label: "Smart simulator", file: "07-simulator-en") }
-    @MainActor func test08Comparison() { capture("comparison", label: "Simulated profit", file: "08-comparison-en") }
+    @MainActor func test08Comparison() { capture("comparison", label: "Minimum net price for target", file: "08-comparison-en") }
     @MainActor func test09Coach() { capture("coach", label: "Negotiation coach", file: "09-coach-en") }
 }

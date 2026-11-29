@@ -28,6 +28,11 @@ struct DealCalculator {
         return Decimal(string: value.replacingOccurrences(of: ",", with: "."), locale: Locale(identifier: "en_US_POSIX"))
     }
 
+    /// Apply an absolute adjustment in the active currency, without touching any fractional part.
+    static func adjustedSellingPrice(_ current: Decimal, delta: Int) -> Decimal {
+        max(0, current + Decimal(delta))
+    }
+
     /// A preset is an absolute discount on the catalogue total, never on the current simulation.
     static func netPriceForPreset(_ percent: Int, referenceUnitPrice: Decimal, quantity: Int) -> Decimal {
         let rate = Decimal(min(max(percent, 0), 100)) / 100

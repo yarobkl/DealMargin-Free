@@ -16,6 +16,8 @@ struct DealResultView: View {
     var isEditingSavedOffer = false
     private enum AmountField: Hashable { case price, cost }
     @FocusState private var focusedAmount: AmountField?
+    @State private var priceEntry: String?
+    @State private var costEntry: String?
     @Environment(\.dismiss) private var dismiss
     @State private var dealName = ""
     @State private var clientName = ""
@@ -36,6 +38,8 @@ struct DealResultView: View {
             guard totalListPrice > 0 else { return 0 }
             return Decimal(min(100, max(0, (1 - price / totalListPrice) * 100)))
         }, set: {
+            focusedAmount = nil
+            priceEntry = nil
             price = d(referenceUnitPrice * Decimal(input.quantity) * (1 - $0 / 100))
         })
     }
@@ -54,14 +58,18 @@ struct DealResultView: View {
                          costPrice: Decimal(cost) / quantity, quantity: input.quantity, discountRate: 0,
                          commissionRate: Decimal(commission) / 100, minimumMarginRate: Decimal(target) / 100)
     }
-    private var statusColor: Color { profit < 0 || price <= 0 ? .red : margin < target ? .orange : .green }
-    private func money(_ value: Double) -> String {
-        value.formatted(.currency(code: input.currencyCode).locale(Locale(identifier: languageCode)))
+    private var statusColor: Color { profit < 0 || price <= 0 ? AppTheme.risky : margin < target ? AppTheme.review : AppTheme.safe }
+    private func money(_ value: Double, showDecimals: Bool = true) -> String {
+        let locale = Locale(identifier: languageCode)
+        if showDecimals { return value.formatted(.currency(code: input.currencyCode).locale(locale)) }
+        return value.formatted(.currency(code: input.currencyCode).precision(.fractionLength(0)).locale(locale))
     }
     private func percent(_ value: Double) -> String {
         (value / 100).formatted(.percent.precision(.fractionLength(1)).locale(Locale(identifier: languageCode)))
     }
     private func reset() {
+        priceEntry = nil
+        costEntry = nil
         price = d(result.netPrice)
         cost = originalCost
         commission = d(input.commissionRate) * 100
@@ -76,9 +84,9 @@ struct DealResultView: View {
                         Label(l("Original offer", "Offre initiale", "Oferta inicial"), systemImage: "chart.line.uptrend.xyaxis")
                             .font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                         Text(money(d(result.companyProfit))).font(.system(.largeTitle, design: .rounded).weight(.bold))
-                            .foregroundStyle(result.companyProfit < 0 ? Color.red : Color.primary)
+                            .foregroundStyle(result.companyProfit < 0 ? AppTheme.risky : Color.primary)
                         Text(tr(result.risk.rawValue, languageCode)).font(.caption.weight(.bold))
-                            .foregroundStyle(result.risk == .risky ? Color.red : result.risk == .review ? Color.orange : Color.green)
+                            .foregroundStyle(result.risk == .risky ? AppTheme.risky : result.risk == .review ? AppTheme.review : AppTheme.safe)
                         Divider()
                         metric(tr("Net price", languageCode), money(d(result.netPrice)))
                         metric(tr("Gross margin", languageCode), money(d(result.grossMargin)))
@@ -101,6 +109,7 @@ struct DealResultView: View {
                         PercentageWheelRow(title: tr("Discount", languageCode), selection: discountPercent, languageCode: languageCode)
                             .disabled(totalListPrice <= 0)
                         amountField(l("Net selling price", "Prix net de vente", "Precio neto"), value: $price, field: .price)
+                        sellingPriceAdjustments
                         amountField(l("Total cost", "Coût total", "Coste total"), value: $cost, field: .cost)
                         PercentageWheelRow(title: tr("Commission", languageCode), selection: decimalBinding($commission), languageCode: languageCode)
                         PercentageWheelRow(title: l("Net margin target", "Objectif de marge nette", "Objetivo de margen neto"),
@@ -117,7 +126,7 @@ struct DealResultView: View {
                         if let floorPrice {
                             metric(l("Minimum net price for target", "Prix net minimum pour l’objectif", "Precio neto mínimo para el objetivo"), money(floorPrice))
                         } else {
-                            Text(l("Target cannot be reached with these rates.", "Objectif impossible avec ces taux.", "Objetivo imposible con estas tasas.")).foregroundStyle(.orange)
+                            Text(l("Target cannot be reached with these rates.", "Objectif impossible avec ces taux.", "Objetivo imposible con estas tasas.")).foregroundStyle(AppTheme.review)
                         }
                         metric(l("Change in profit", "Écart de bénéfice", "Cambio de beneficio"), money(profit - d(result.companyProfit)))
                         Button(l("Reset simulation", "Réinitialiser la simulation", "Restablecer simulación")) { reset() }.buttonStyle(.bordered)
@@ -142,7 +151,7 @@ struct DealResultView: View {
                                   ? l("Save original offer", "Enregistrer l’offre initiale", "Guardar oferta inicial")
                                   : l("Save a copy", "Enregistrer une copie", "Guardar una copia"),
                                   systemImage: "tray.and.arrow.down").frame(maxWidth: .infinity)
-                        }.buttonStyle(.borderedProminent).controlSize(.large)
+                        }.buttonStyle(.borderedProminent).tint(AppTheme.actionFill).foregroundStyle(.white).controlSize(.large)
                         if let onSaveSimulation, let optimized = simulatedInput {
                             Button {
                                 onSaveSimulation(optimized, dealName, clientName)
@@ -154,13 +163,21 @@ struct DealResultView: View {
                     }
                 }.padding()
             }
-            .background(Color(uiColor: .systemGroupedBackground))
+            .background(AppTheme.background)
+            .dealMarginNavigationPalette()
+            .tint(AppTheme.accent)
             .navigationTitle(tr("Deal Result", languageCode))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(tr("Close", languageCode)) { dismiss() } }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button(tr("Done", languageCode)) { focusedAmount = nil }
+                }
+            }
+            .onChange(of: focusedAmount) { previous, next in
+                if previous != next {
+                    if previous == .price { priceEntry = nil }
+                    if previous == .cost { costEntry = nil }
                 }
             }
             .onAppear {
@@ -201,15 +218,56 @@ struct DealResultView: View {
     private func amountField(_ title: String, value: Binding<Double>, field: AmountField) -> some View {
         HStack {
             Text(title).onTapGesture { focusedAmount = field }.accessibilityHidden(true)
-            TextField(title, value: Binding(get: { value.wrappedValue }, set: {
-                if $0.isFinite { value.wrappedValue = max(0, $0) }
-            }), format: .number.grouping(.never).locale(Locale(identifier: languageCode)))
+            TextField(title, text: Binding(get: {
+                let draft = field == .price ? priceEntry : costEntry
+                if let draft { return draft }
+                let decimal = NSDecimalNumber(value: value.wrappedValue).stringValue
+                return decimal.replacingOccurrences(of: ".", with: Locale(identifier: languageCode).decimalSeparator ?? ".")
+            }, set: { draft in
+                if field == .price { priceEntry = draft } else { costEntry = draft }
+                if let amount = DealCalculator.parseEnteredPrice(draft), d(amount).isFinite {
+                    value.wrappedValue = d(amount)
+                }
+            }))
                 .keyboardType(.decimalPad)
                 .focused($focusedAmount, equals: field)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .accessibilityLabel(title)
+        }
+    }
+
+    private var sellingPriceAdjustments: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(l("Quick price adjustments", "Ajuster le prix rapidement", "Ajustes rápidos de precio"))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            ViewThatFits(in: .horizontal) {
+                HStack { adjustmentButtons([-100, -10, 10, 100]) }
+                VStack(alignment: .leading) {
+                    HStack { adjustmentButtons([-100, -10]) }
+                    HStack { adjustmentButtons([10, 100]) }
+                }
+            }
+            .buttonStyle(.bordered)
+        }
+    }
+
+    @ViewBuilder private func adjustmentButtons(_ changes: [Int]) -> some View {
+        ForEach(changes, id: \.self) { change in
+            let value = (change < 0 ? "−" : "+") + money(Double(abs(change)), showDecimals: false)
+            Button(value) {
+                guard price.isFinite,
+                      let amount = Decimal(string: String(price), locale: Locale(identifier: "en_US_POSIX")) else { return }
+                focusedAmount = nil
+                priceEntry = nil
+                price = d(DealCalculator.adjustedSellingPrice(amount, delta: change))
+            }
+            .disabled(change < 0 && price <= 0)
+            .accessibilityLabel(change < 0
+                                ? l("Reduce selling price by ", "Baisser le prix de vente de ", "Reducir el precio de venta en ") + money(Double(-change), showDecimals: false)
+                                : l("Increase selling price by ", "Augmenter le prix de vente de ", "Subir el precio de venta en ") + money(Double(change), showDecimals: false))
         }
     }
 
@@ -233,6 +291,8 @@ struct DealResultView: View {
                                                          quantity: input.quantity))
             let selected = abs(price - net) < 0.005
             Button {
+                focusedAmount = nil
+                priceEntry = nil
                 price = net
             } label: {
                 Label(percent(Double(discount)), systemImage: selected ? "checkmark.circle.fill" : "tag")
@@ -294,12 +354,12 @@ struct DealResultView: View {
             metric(l("Projected profit", "Bénéfice projeté", "Beneficio previsto"), money(gain))
             Button(l("Simulate this scenario", "Simuler ce scénario", "Simular escenario"), action: action).buttonStyle(.bordered)
         }.padding(12).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(uiColor: .tertiarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16))
+            .background(AppTheme.insetSurface, in: RoundedRectangle(cornerRadius: 16))
     }
     private func panel<Content: View>(@ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 14, content: content).padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 24))
+            .background(AppTheme.surface, in: RoundedRectangle(cornerRadius: 24))
     }
     private func metric(_ title: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline) { Text(title).foregroundStyle(.secondary); Spacer(); Text(value).fontWeight(.semibold).monospacedDigit() }
@@ -397,7 +457,7 @@ private struct DealCoachView: View {
                         if busy { ProgressView() } else { Image(systemName: "sparkles") }
                         Text(l("Generate negotiation strategy", "Générer une stratégie de négociation", "Generar estrategia de negociación"))
                     }.frame(maxWidth: .infinity)
-                }.buttonStyle(.borderedProminent).controlSize(.large).disabled(busy || snapshot.price <= 0)
+                }.buttonStyle(.borderedProminent).tint(AppTheme.actionFill).foregroundStyle(.white).controlSize(.large).disabled(busy || snapshot.price <= 0)
                 if !advice.isEmpty {
                     Text(advice).textSelection(.enabled)
                     ShareLink(item: advice) { Label(l("Share strategy", "Partager la stratégie", "Compartir estrategia"), systemImage: "square.and.arrow.up") }
@@ -442,3 +502,4 @@ private struct DealCoachView: View {
         if request == id { failed = true }
     }
 }
+
