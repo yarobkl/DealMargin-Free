@@ -56,7 +56,7 @@ struct NewDealView: View {
                     PercentageWheelRow(title: tr("Discount", settings.displayLanguageCode), selection: $discount, languageCode: settings.displayLanguageCode)
                     PercentageWheelRow(title: tr("Commission", settings.displayLanguageCode), selection: $commission, languageCode: settings.displayLanguageCode)
                     PercentageWheelRow(title: tr("Minimum margin", settings.displayLanguageCode), selection: $minimumMargin, languageCode: settings.displayLanguageCode)
-                }
+                }.listRowBackground(AppTheme.surface)
                 Section {
                     Button(tr("Calculate deal", settings.displayLanguageCode)) {
                         guard let input else { return }
@@ -64,8 +64,10 @@ struct NewDealView: View {
                         calculation = Calculation(input: input, result: DealCalculator().calculate(input))
                     }
                     .disabled(input == nil)
-                }
+                }.listRowBackground(AppTheme.surface)
             }
+            .dealMarginListPalette()
+            .tint(AppTheme.accent)
             .navigationTitle(tr(savedOffer == nil ? "New Deal" : "Edit offer", settings.displayLanguageCode))
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
@@ -168,6 +170,9 @@ struct PercentageWheelRow: View {
                     Text("%").accessibilityHidden(true)
                 }
                 .padding()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(AppTheme.background)
+                .dealMarginNavigationPalette()
                 .onChange(of: whole) { _, next in if next == 100 { cents = 0 } }
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)

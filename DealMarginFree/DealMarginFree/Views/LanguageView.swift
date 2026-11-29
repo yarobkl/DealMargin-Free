@@ -27,7 +27,7 @@ struct LanguageView: View {
                             Image(systemName: selectedLanguage == language ? "checkmark.circle.fill" : "circle")
                         }
                         .padding()
-                        .background(selectedLanguage == language ? AppTheme.accent.opacity(0.12) : Color.gray.opacity(0.10))
+                        .background(selectedLanguage == language ? AppTheme.accent.opacity(0.12) : AppTheme.surface)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
                     }
                     .buttonStyle(.plain)
@@ -37,9 +37,11 @@ struct LanguageView: View {
             Button(tr("Continue", displayLanguage)) {
                 modelContext.insert(AppSettings(languageCode: selectedLanguage.rawValue, currencyCode: Locale.current.currency?.identifier ?? (displayLanguage == "fr" ? "EUR" : "USD")))
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.borderedProminent).tint(AppTheme.actionFill).foregroundStyle(.white)
             .frame(maxWidth: .infinity)
         }
         .padding(24)
+        .background(AppTheme.background.ignoresSafeArea())
+        .foregroundStyle(AppTheme.ink)
     }
 }

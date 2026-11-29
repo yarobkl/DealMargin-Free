@@ -14,5 +14,7 @@ struct MainTabView: View {
         }
         .environment(\.locale, Locale(identifier: settings.displayLanguageCode))
         .tint(AppTheme.accent)
+        .toolbarBackground(AppTheme.background, for: .tabBar)
+        .toolbarBackground(.visible, for: .tabBar)
     }
 }

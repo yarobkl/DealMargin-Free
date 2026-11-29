@@ -46,10 +46,13 @@ struct SavedDealsView: View {
                             .buttonStyle(.borderless)
                             .accessibilityIdentifier("resumeSavedOffer")
                         }
+                        .listRowBackground(AppTheme.surface)
                     }
                     .onDelete { indexSet in indexSet.map { deals[$0] }.forEach(modelContext.delete) }
                 }
             }
+            .dealMarginListPalette()
+            .tint(AppTheme.accent)
             .navigationTitle(tr("Saved Deals", languageCode))
             .toolbar { EditButton().environment(\.locale, Locale(identifier: languageCode)) }
             .sheet(item: $editedOffer) { offer in
