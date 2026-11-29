@@ -6,13 +6,13 @@ struct MainTabView: View {
     var body: some View {
         TabView {
             NewDealView(settings: settings)
-                .tabItem { Label(tr("New Deal", settings.languageCode), systemImage: "plus.circle") }
+                .tabItem { Label(tr("New Deal", settings.displayLanguageCode), systemImage: "plus.circle") }
             SavedDealsView(settings: settings)
-                .tabItem { Label(tr("Saved Deals", settings.languageCode), systemImage: "tray.full") }
+                .tabItem { Label(tr("Saved Deals", settings.displayLanguageCode), systemImage: "tray.full") }
             SettingsView(settings: settings)
-                .tabItem { Label(tr("Settings", settings.languageCode), systemImage: "gearshape") }
+                .tabItem { Label(tr("Settings", settings.displayLanguageCode), systemImage: "gearshape") }
         }
-        .environment(\.locale, Locale(identifier: settings.languageCode))
+        .environment(\.locale, Locale(identifier: settings.displayLanguageCode))
         .tint(AppTheme.accent)
     }
 }

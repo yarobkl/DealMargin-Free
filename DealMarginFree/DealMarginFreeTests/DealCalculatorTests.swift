@@ -131,4 +131,12 @@ final class DealCalculatorTests: XCTestCase {
         XCTAssertEqual(record.name, "Cuisine")
         XCTAssertEqual(record.clientName, "Client démo")
     }
+
+    func testSystemLanguageAndExplicitPreferenceResolveIndependently() {
+        XCTAssertEqual(AppSettings.resolveLanguage("system", preferredLanguages: ["fr-FR", "en-US"]), "fr")
+        XCTAssertEqual(AppSettings.resolveLanguage("system", preferredLanguages: ["en-GB", "fr-FR"]), "en")
+        XCTAssertEqual(AppSettings.resolveLanguage("system", preferredLanguages: ["de-DE", "es-MX"]), "es")
+        XCTAssertEqual(AppSettings.resolveLanguage("system", preferredLanguages: ["de-DE"]), "en")
+        XCTAssertEqual(AppSettings.resolveLanguage("fr", preferredLanguages: ["en-US"]), "fr")
+    }
 }

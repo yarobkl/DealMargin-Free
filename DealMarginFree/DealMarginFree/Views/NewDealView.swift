@@ -25,7 +25,7 @@ struct NewDealView: View {
         self.settings = settings
         self.savedOffer = savedOffer
         let saved = savedOffer?.savedInput
-        let separator = Locale(identifier: settings.languageCode).decimalSeparator ?? "."
+        let separator = Locale(identifier: settings.displayLanguageCode).decimalSeparator ?? "."
         _listPrice = State(initialValue: saved.map {
             NSDecimalNumber(decimal: $0.listPrice).stringValue.replacingOccurrences(of: ".", with: separator)
         } ?? "")
@@ -49,16 +49,16 @@ struct NewDealView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section(tr("Deal inputs", settings.languageCode)) {
-                    numberField(tr("List price", settings.languageCode) + " (" + currencyCode + ")", text: $listPrice, field: .list)
-                    numberField(tr("Cost price", settings.languageCode) + " (" + currencyCode + ")", text: $costPrice, field: .cost)
-                    numberField(tr("Quantity", settings.languageCode), text: $quantity, field: .quantity)
-                    PercentageWheelRow(title: tr("Discount", settings.languageCode), selection: $discount, languageCode: settings.languageCode)
-                    PercentageWheelRow(title: tr("Commission", settings.languageCode), selection: $commission, languageCode: settings.languageCode)
-                    PercentageWheelRow(title: tr("Minimum margin", settings.languageCode), selection: $minimumMargin, languageCode: settings.languageCode)
+                Section(tr("Deal inputs", settings.displayLanguageCode)) {
+                    numberField(tr("List price", settings.displayLanguageCode) + " (" + currencyCode + ")", text: $listPrice, field: .list)
+                    numberField(tr("Cost price", settings.displayLanguageCode) + " (" + currencyCode + ")", text: $costPrice, field: .cost)
+                    numberField(tr("Quantity", settings.displayLanguageCode), text: $quantity, field: .quantity)
+                    PercentageWheelRow(title: tr("Discount", settings.displayLanguageCode), selection: $discount, languageCode: settings.displayLanguageCode)
+                    PercentageWheelRow(title: tr("Commission", settings.displayLanguageCode), selection: $commission, languageCode: settings.displayLanguageCode)
+                    PercentageWheelRow(title: tr("Minimum margin", settings.displayLanguageCode), selection: $minimumMargin, languageCode: settings.displayLanguageCode)
                 }
                 Section {
-                    Button(tr("Calculate deal", settings.languageCode)) {
+                    Button(tr("Calculate deal", settings.displayLanguageCode)) {
                         guard let input else { return }
                         editing = nil
                         calculation = Calculation(input: input, result: DealCalculator().calculate(input))
@@ -66,15 +66,15 @@ struct NewDealView: View {
                     .disabled(input == nil)
                 }
             }
-            .navigationTitle(tr(savedOffer == nil ? "New Deal" : "Edit offer", settings.languageCode))
+            .navigationTitle(tr(savedOffer == nil ? "New Deal" : "Edit offer", settings.displayLanguageCode))
             .toolbar {
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button(tr("Done", settings.languageCode)) { editing = nil }
+                    Button(tr("Done", settings.displayLanguageCode)) { editing = nil }
                 }
                 if savedOffer != nil {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button(tr("Close", settings.languageCode)) { dismiss() }
+                        Button(tr("Close", settings.displayLanguageCode)) { dismiss() }
                     }
                 }
             }
@@ -95,7 +95,7 @@ struct NewDealView: View {
                     } else {
                         modelContext.insert(Deal(input: item.input, result: item.result, name: name, clientName: client))
                     }
-                }, languageCode: settings.languageCode, onSaveSimulation: { optimized, name, client in
+                }, languageCode: settings.displayLanguageCode, onSaveSimulation: { optimized, name, client in
                     modelContext.insert(Deal(input: optimized, result: DealCalculator().calculate(optimized),
                                              name: name, discountReferenceUnitPrice: reference, clientName: client))
                 }, savedName: savedOffer?.name ?? "", savedClientName: savedOffer?.clientName,

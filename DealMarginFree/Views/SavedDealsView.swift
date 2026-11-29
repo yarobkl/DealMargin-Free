@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SavedDealsView: View {
     let settings: AppSettings
-    private var languageCode: String { settings.languageCode }
+    private var languageCode: String { settings.displayLanguageCode }
     @Environment(\.modelContext) private var modelContext
     @State private var selectedOffer: Deal?
     @State private var editedOffer: Deal?

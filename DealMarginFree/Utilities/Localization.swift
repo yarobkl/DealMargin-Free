@@ -1,6 +1,7 @@
 import Foundation
 
 enum AppLanguage: String, CaseIterable, Identifiable {
+    case system = "system"
     case english = "en"
     case french = "fr"
     case spanish = "es"
@@ -8,6 +9,7 @@ enum AppLanguage: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var label: String {
         switch self {
+        case .system: "Use device language"
         case .english: "English"
         case .french: "Français"
         case .spanish: "Español"
@@ -20,6 +22,7 @@ func tr(_ key: String, _ language: String) -> String {
         "New Deal": ["Nouvelle offre", "Nueva oferta"],
         "Saved Deals": ["Offres enregistrées", "Ofertas guardadas"],
         "Settings": ["Réglages", "Ajustes"],
+        "Use device language": ["Langue de l’iPhone ou de l’iPad", "Idioma del dispositivo"],
         "Language": ["Langue", "Idioma"],
         "App language": ["Langue de l’application", "Idioma de la aplicación"],
         "Defaults": ["Valeurs par défaut", "Valores predeterminados"],
