@@ -32,6 +32,7 @@ func tr(_ key: String, _ language: String) -> String {
         "Privacy": ["Confidentialité", "Privacidad"],
         "Client or company (optional)": ["Client ou entreprise (facultatif)", "Cliente o empresa (opcional)"],
         "Offer title (optional)": ["Titre de l’offre (facultatif)", "Título de la oferta (opcional)"],
+        "Next": ["Suivant", "Siguiente"],
         "Edit offer": ["Modifier l’offre", "Editar oferta"],
         "Save changes": ["Enregistrer les modifications", "Guardar cambios"],
         "Cancel": ["Annuler", "Cancelar"],
