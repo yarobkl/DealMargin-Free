@@ -57,7 +57,7 @@ capture() {
     wait "$recording" || true
     ffmpeg -hide_banner -loglevel error -y -ss 1.5 -i "$raw" -f lavfi -i anullsrc=r=48000:cl=stereo -t 24 \
       -map 0:v:0 -map 1:a:0 -vf 'scale=886:1920:force_original_aspect_ratio=decrease:force_divisible_by=2,pad=886:1920:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30' \
-      -c:v libx264 -pix_fmt yuv420p -profile:v high -b:v 11M -maxrate 12M -bufsize 24M \
+      -c:v libx264 -pix_fmt yuv420p -profile:v high -level:v 4.0 -b:v 11M -maxrate 12M -bufsize 24M \
       -c:a aac -b:a 256k -ar 48000 -movflags +faststart "$dest/en/DealMargin-AppPreview-iPhone.mp4"
     ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate:format=duration \
       -of json "$dest/en/DealMargin-AppPreview-iPhone.mp4" > "$dest/en/DealMargin-AppPreview-iPhone-verification.json"
