@@ -389,6 +389,8 @@ private struct DealCoachView: View {
     private func l(_ en: String, _ fr: String, _ es: String) -> String {
         snapshot.language == "fr" ? fr : snapshot.language == "es" ? es : en
     }
+    private var formattedAdvice: CoachStrategyText { CoachStrategyText(advice) }
+
     private var priorities: [String] {
         [l("General negotiation", "Négociation générale", "Negociación general"),
          l("Client has a tight budget", "Budget client serré", "Presupuesto ajustado"),
@@ -418,7 +420,7 @@ private struct DealCoachView: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label(l("Negotiation coach", "Coach de négociation", "Asistente de negociación"), systemImage: "sparkles").font(.title2.bold())
+            Label(l("Negotiation coach", "Coach de négociation", "Asistente de negociación"), systemImage: "text.bubble").font(.title2.bold())
             Text(fallback).foregroundStyle(.secondary)
             Picker(l("Negotiation context", "Contexte de négociation", "Contexto de negociación"), selection: $priority) {
                 ForEach(priorities.indices, id: \.self) { i in Text(priorities[i]).tag(i) }
@@ -429,13 +431,15 @@ private struct DealCoachView: View {
                     advice = ""; failed = false; busy = true; request = UUID()
                 } label: {
                     HStack {
-                        if busy { ProgressView() } else { Image(systemName: "sparkles") }
+                        if busy { ProgressView() }
                         Text(l("Generate negotiation strategy", "Générer une stratégie de négociation", "Generar estrategia de negociación"))
                     }.frame(maxWidth: .infinity)
                 }.buttonStyle(.borderedProminent).tint(AppTheme.actionFill).foregroundStyle(.white).controlSize(.large).disabled(busy || snapshot.price <= 0)
-                if !advice.isEmpty {
-                    Text(advice).textSelection(.enabled)
-                    ShareLink(item: advice) { Label(l("Share strategy", "Partager la stratégie", "Compartir estrategia"), systemImage: "square.and.arrow.up") }
+                if !formattedAdvice.lines.isEmpty {
+                    CoachAdviceView(strategy: formattedAdvice, language: snapshot.language)
+                    ShareLink(item: formattedAdvice.plainText(language: snapshot.language)) {
+                        Label(l("Share strategy", "Partager la stratégie", "Compartir estrategia"), systemImage: "square.and.arrow.up")
+                    }
                 }
                 if failed { Text(l("Generation unavailable. The calculated advice remains available.", "Génération indisponible. Les conseils calculés restent disponibles.", "Generación no disponible. Los consejos calculados siguen disponibles.")).font(.caption).foregroundStyle(.secondary) }
             } else {
@@ -460,13 +464,19 @@ private struct DealCoachView: View {
             do {
                 let lang = snapshot.language == "fr" ? "French" : snapshot.language == "es" ? "Spanish" : "English"
                 let session = LanguageModelSession(instructions: """
-                    You are a concise, ethical B2B negotiation coach. Explain supplied facts, never recalculate or invent numbers, client acceptance probabilities, market prices, promises or competitor facts. Do not disclose costs or commission to the client in the sample wording. Offer conditional proposals only. Respond only in \(lang). Provide a short diagnosis, two actionable negotiation levers, a sample counteroffer without amounts and one next step. Under 140 words. Plain text.
+                    You are a concise, ethical B2B negotiation coach. Explain supplied facts, never recalculate or invent numbers, client acceptance probabilities, market prices, promises or competitor facts. Do not disclose costs or commission to the client in the sample wording. Offer conditional proposals only. Respond only in \(lang). Under 140 words total. No Markdown, asterisks, heading symbols or numbering. Output exactly five lines in this format, replacing each description with your advice in \(lang):
+                    DIAGNOSIS | short diagnosis
+                    LEVER | first actionable option
+                    LEVER | second actionable option
+                    COUNTEROFFER | an example sentence without amounts
+                    NEXT | one next step
+                    Keep the labels on the left exactly as written; do not translate the labels.
                     """)
                 let prompt = snapshot.promptFacts + "\nNegotiation context: " + priorities[priority]
                 let response = try await session.respond(to: prompt)
                 guard !Task.isCancelled, request == id else { return }
                 advice = response.content
-                if advice.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { failed = true }
+                if CoachStrategyText(advice).lines.isEmpty { failed = true }
             } catch {
                 guard !Task.isCancelled, request == id else { return }
                 failed = true
@@ -475,5 +485,42 @@ private struct DealCoachView: View {
         }
         #endif
         if request == id { failed = true }
+    }
+}
+
+private struct CoachAdviceView: View {
+    let strategy: CoachStrategyText
+    let language: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(strategy.lines.indices, id: \.self) { index in
+                let line = strategy.lines[index]
+                let groupChanged = index == 0 || strategy.lines[index - 1].kind != line.kind
+                if groupChanged, let heading = CoachStrategyText.heading(for: line.kind, language: language) {
+                    Text(verbatim: heading)
+                        .font(.subheadline.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                }
+                if line.kind == .heading {
+                    Text(verbatim: line.text)
+                        .font(.subheadline.weight(.semibold))
+                        .accessibilityAddTraits(.isHeader)
+                } else if line.kind.isBullet {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text("•").foregroundStyle(AppTheme.accent).accessibilityHidden(true)
+                        Text(verbatim: line.text)
+                    }
+                } else if line.kind == .counteroffer {
+                    Text(verbatim: line.text).italic()
+                } else {
+                    Text(verbatim: line.text)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(AppTheme.insetSurface, in: RoundedRectangle(cornerRadius: 16))
+        .textSelection(.enabled)
     }
 }
