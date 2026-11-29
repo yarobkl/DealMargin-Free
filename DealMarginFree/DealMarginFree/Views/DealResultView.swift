@@ -69,6 +69,7 @@ struct DealResultView: View {
     }
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     panel {
@@ -93,7 +94,7 @@ struct DealResultView: View {
                         Text(l("Calculated scenarios • not acceptance probabilities", "Scénarios calculés • pas de probabilités d’acceptation", "Escenarios calculados • no probabilidades de aceptación")).font(.caption).foregroundStyle(.secondary)
                         scenarios
                         negotiationLevels
-                    }
+                    }.id("intelligence")
                     panel {
                         Label(l("Smart simulator", "Simulateur intelligent", "Simulador inteligente"), systemImage: "slider.horizontal.3").font(.title2.bold())
                         discountShortcuts
@@ -112,7 +113,7 @@ struct DealResultView: View {
                             BarMark(x: .value("Profit", d(result.companyProfit)), y: .value("Offer", l("Original", "Initiale", "Inicial"))).foregroundStyle(Color.secondary)
                             BarMark(x: .value("Profit", profit), y: .value("Offer", l("Simulation", "Simulation", "Simulación"))).foregroundStyle(statusColor)
                             RuleMark(x: .value("Zero", 0)).foregroundStyle(Color.secondary)
-                        }.frame(height: 110).accessibilityLabel(l("Profit comparison", "Comparaison des bénéfices", "Comparación de beneficios"))
+                        }.frame(height: 110).id("comparison").accessibilityLabel(l("Profit comparison", "Comparaison des bénéfices", "Comparación de beneficios"))
                         if let floorPrice {
                             metric(l("Minimum net price for target", "Prix net minimum pour l’objectif", "Precio neto mínimo para el objetivo"), money(floorPrice))
                         } else {
@@ -120,14 +121,14 @@ struct DealResultView: View {
                         }
                         metric(l("Change in profit", "Écart de bénéfice", "Cambio de beneficio"), money(profit - d(result.companyProfit)))
                         Button(l("Reset simulation", "Réinitialiser la simulation", "Restablecer simulación")) { reset() }.buttonStyle(.bordered)
-                    }
+                    }.id("simulator")
                     panel {
                         DealCoachView(snapshot: CoachSnapshot(
                             language: languageCode, currency: input.currencyCode,
                             originalProfit: d(result.companyProfit), price: price, cost: cost,
                             commission: commission, target: target, profit: profit, margin: margin,
                             floor: floorPrice, quantity: input.quantity))
-                    }
+                    }.id("coach")
                     panel {
                         TextField(tr("Client or company (optional)", languageCode), text: $clientName)
                             .textFieldStyle(.roundedBorder)
@@ -166,6 +167,30 @@ struct DealResultView: View {
                 dealName = savedName
                 clientName = savedClientName ?? ""
                 reset()
+            }
+            #if DEBUG
+            .task {
+                guard let page = StoreCapture.screen, ["intelligence", "simulator", "comparison", "coach", "video"].contains(page) else { return }
+                if page == "video" {
+                    try? await Task.sleep(for: .seconds(3))
+                    withAnimation(.easeInOut(duration: 0.65)) { proxy.scrollTo("intelligence", anchor: .top) }
+                    try? await Task.sleep(for: .seconds(3))
+                    withAnimation(.easeInOut(duration: 0.65)) { proxy.scrollTo("simulator", anchor: .top) }
+                    try? await Task.sleep(for: .seconds(3))
+                    price = d(DealCalculator.netPriceForPreset(10, referenceUnitPrice: referenceUnitPrice, quantity: input.quantity))
+                    try? await Task.sleep(for: .seconds(2))
+                    withAnimation(.easeInOut(duration: 0.65)) { proxy.scrollTo("comparison", anchor: .center) }
+                    try? await Task.sleep(for: .seconds(3))
+                    withAnimation(.easeInOut(duration: 0.65)) { proxy.scrollTo("coach", anchor: .top) }
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(350))
+                if ["simulator", "comparison", "coach"].contains(page) {
+                    price = d(DealCalculator.netPriceForPreset(10, referenceUnitPrice: referenceUnitPrice, quantity: input.quantity))
+                }
+                proxy.scrollTo(page, anchor: .top)
+            }
+            #endif
             }
         }
     }

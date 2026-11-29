@@ -3,16 +3,25 @@ import SwiftUI
 struct MainTabView: View {
     let settings: AppSettings
 
+    @State private var tab = "new"
+
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             NewDealView(settings: settings)
-                .tabItem { Label(tr("New Deal", settings.displayLanguageCode), systemImage: "plus.circle") }
+                .tabItem { Label(tr("New Deal", settings.displayLanguageCode), systemImage: "plus.circle") }.tag("new")
             SavedDealsView(settings: settings)
-                .tabItem { Label(tr("Saved Deals", settings.displayLanguageCode), systemImage: "tray.full") }
+                .tabItem { Label(tr("Saved Deals", settings.displayLanguageCode), systemImage: "tray.full") }.tag("saved")
             SettingsView(settings: settings)
-                .tabItem { Label(tr("Settings", settings.displayLanguageCode), systemImage: "gearshape") }
+                .tabItem { Label(tr("Settings", settings.displayLanguageCode), systemImage: "gearshape") }.tag("settings")
         }
         .environment(\.locale, Locale(identifier: settings.displayLanguageCode))
         .tint(AppTheme.accent)
+        #if DEBUG
+        .onAppear {
+            if let page = StoreCapture.screen, ["saved", "settings"].contains(page) {
+                tab = page
+            }
+        }
+        #endif
     }
 }

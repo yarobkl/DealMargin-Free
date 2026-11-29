@@ -1,0 +1,25 @@
+name: DealMargin real App Store screenshots
+on:
+  push:
+    branches: [qa/store-screenshots]
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: macos-26
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@v5
+      - name: Capture real SwiftUI screens on iPhone and iPad
+        run: bash scripts/capture-store-screens.sh
+      - name: Retain only local App Store screenshot artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: DealMargin-AppStore-screenshots
+          path: screenshots
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Run model persistence and calculator tests
+        if: always()
+        run: swift test

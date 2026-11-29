@@ -41,5 +41,10 @@ struct LanguageView: View {
             .frame(maxWidth: .infinity)
         }
         .padding(24)
+        #if DEBUG
+        .onAppear { if StoreCapture.screen == "welcome" {
+                selectedLanguage = StoreCapture.language == "en" ? .english : .french
+            } }
+        #endif
     }
 }

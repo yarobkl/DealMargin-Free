@@ -20,6 +20,7 @@ struct NewDealView: View {
         let result: DealResult
     }
     @State private var calculation: Calculation?
+    @State private var capturedDemo = false
 
     init(settings: AppSettings, savedOffer: Deal? = nil) {
         self.settings = settings
@@ -84,6 +85,28 @@ struct NewDealView: View {
             .onChange(of: settings.minimumMarginRate) { _, value in
                 if savedOffer == nil { minimumMargin = value * 100 }
             }
+            #if DEBUG
+            .task {
+                guard let page = StoreCapture.screen, StoreCapture.resultScreens.contains(page), !capturedDemo else { return }
+                capturedDemo = true
+                let demo = StoreCapture.quote
+                if page == "video" {
+                    try? await Task.sleep(for: .seconds(2))
+                    listPrice = "10000"
+                    try? await Task.sleep(for: .seconds(1))
+                    costPrice = "6000"
+                    try? await Task.sleep(for: .seconds(1))
+                    discount = 5
+                    try? await Task.sleep(for: .seconds(2))
+                } else {
+                    listPrice = "10000"
+                    costPrice = "6000"
+                    discount = 5
+                    try? await Task.sleep(for: .milliseconds(300))
+                }
+                calculation = Calculation(input: demo, result: DealCalculator().calculate(demo))
+            }
+            #endif
             .sheet(item: $calculation) { item in
                 let reference = savedOffer.flatMap {
                     $0.listPrice == item.input.listPrice ? $0.discountReferenceUnitPrice : nil
