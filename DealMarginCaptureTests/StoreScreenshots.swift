@@ -1,0 +1,30 @@
+import XCTest
+
+final class StoreScreenshots: XCTestCase {
+    override func setUpWithError() throws { continueAfterFailure = false }
+
+    @MainActor private func capture(_ page: String, label: String, file: String) {
+        let app = XCUIApplication()
+        app.launchArguments = ["-store-capture", page, "-store-language", "en"]
+        app.launch()
+        let expected = app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] %@", label)).firstMatch
+        XCTAssertTrue(expected.waitForExistence(timeout: 12), "Expected real app screen: \(label)")
+        let visible = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: expected)
+        XCTAssertEqual(XCTWaiter.wait(for: [visible], timeout: 8), .completed, "Screen section was not visible: \(label)")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = file
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.terminate()
+    }
+
+    @MainActor func test01Welcome() { capture("welcome", label: "Know your deal", file: "01-welcome-en") }
+    @MainActor func test02NewOffer() { capture("new", label: "List price", file: "02-new-offer-en") }
+    @MainActor func test03SavedOffers() { capture("saved", label: "Showroom equipment", file: "03-saved-offers-en") }
+    @MainActor func test04Settings() { capture("settings", label: "Privacy", file: "04-settings-en") }
+    @MainActor func test05Result() { capture("result", label: "Original offer", file: "05-result-en") }
+    @MainActor func test06DealIntelligence() { capture("intelligence", label: "Deal Intelligence", file: "06-intelligence-en") }
+    @MainActor func test07Simulator() { capture("simulator", label: "Smart simulator", file: "07-simulator-en") }
+    @MainActor func test08Comparison() { capture("comparison", label: "Simulated profit", file: "08-comparison-en") }
+    @MainActor func test09Coach() { capture("coach", label: "Negotiation coach", file: "09-coach-en") }
+}
