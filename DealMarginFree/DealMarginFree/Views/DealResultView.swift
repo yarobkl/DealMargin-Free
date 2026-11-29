@@ -21,6 +21,8 @@ struct DealResultView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var dealName = ""
     @State private var clientName = ""
+    private enum OfferDetailField: Hashable { case client, title }
+    @FocusState private var focusedOfferDetail: OfferDetailField?
     @State private var price: Double = 0
     @State private var cost: Double = 0
     @State private var commission: Double = 0
@@ -139,13 +141,14 @@ struct DealResultView: View {
                             floor: floorPrice, quantity: input.quantity))
                     }.id("coach")
                     panel {
-                        TextField(tr("Client or company (optional)", languageCode), text: $clientName)
-                            .textFieldStyle(.roundedBorder)
-                            .textContentType(.organizationName)
-                            .accessibilityIdentifier("offerClient")
-                        TextField(tr("Offer title (optional)", languageCode), text: $dealName)
-                            .textFieldStyle(.roundedBorder)
-                            .accessibilityIdentifier("offerTitle")
+                        Label(l("Offer details", "Détails de l’offre", "Datos de la oferta"),
+                              systemImage: "doc.text").font(.title3.bold())
+                        offerDetailField(label: tr("Client or company (optional)", languageCode),
+                                         example: l("e.g. Horizon Studio", "Ex. : Atelier Horizon", "Ej.: Estudio Horizonte"),
+                                         text: $clientName, field: .client)
+                        offerDetailField(label: tr("Offer title (optional)", languageCode),
+                                         example: l("e.g. Showroom equipment", "Ex. : Équipement du showroom", "Ej.: Equipamiento de exposición"),
+                                         text: $dealName, field: .title)
                         Button { onSave(dealName, clientName); dismiss() } label: {
                             Label(isEditingSavedOffer ? tr("Save changes", languageCode) : discountReferenceUnitPrice == nil
                                   ? l("Save original offer", "Enregistrer l’offre initiale", "Guardar oferta inicial")
@@ -160,7 +163,7 @@ struct DealResultView: View {
                                 Label(l("Save simulated offer", "Enregistrer la simulation", "Guardar simulación"), systemImage: "square.and.arrow.down").frame(maxWidth: .infinity)
                             }.buttonStyle(.bordered).controlSize(.large)
                         }
-                    }
+                    }.id("save")
                 }.padding()
             }
             .background(AppTheme.background)
@@ -171,7 +174,10 @@ struct DealResultView: View {
                 ToolbarItem(placement: .cancellationAction) { Button(tr("Close", languageCode)) { dismiss() } }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
-                    Button(tr("Done", languageCode)) { focusedAmount = nil }
+                    Button(tr("Done", languageCode)) {
+                        focusedAmount = nil
+                        focusedOfferDetail = nil
+                    }
                 }
             }
             .onChange(of: focusedAmount) { previous, next in
@@ -187,7 +193,7 @@ struct DealResultView: View {
             }
             #if DEBUG
             .task {
-                guard let page = StoreCapture.screen, ["intelligence", "simulator", "comparison", "coach", "video", "coach-format"].contains(page) else { return }
+                guard let page = StoreCapture.screen, ["intelligence", "simulator", "comparison", "coach", "video", "coach-format", "save"].contains(page) else { return }
                 if page == "video" {
                     try? await Task.sleep(for: .seconds(3))
                     withAnimation(.easeInOut(duration: 0.65)) { proxy.scrollTo("intelligence", anchor: .top) }
@@ -211,6 +217,36 @@ struct DealResultView: View {
             }
         }
     }
+    private func offerDetailField(label: String, example: String, text: Binding<String>, field: OfferDetailField) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.ink)
+                .accessibilityHidden(true)
+            TextField(label, text: text, prompt: Text(example).foregroundStyle(.secondary))
+                .font(.body)
+                .textContentType(field == .client ? .organizationName : nil)
+                .textInputAutocapitalization(.words)
+                .submitLabel(field == .client ? .next : .done)
+                .onSubmit { focusedOfferDetail = field == .client ? .title : nil }
+                .focused($focusedOfferDetail, equals: field)
+                .accessibilityLabel(label)
+                .accessibilityIdentifier(field == .client ? "offerClient" : "offerTitle")
+        }
+        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 5)
+        .background(AppTheme.insetSurface, in: RoundedRectangle(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(AppTheme.accent.opacity(focusedOfferDetail == field ? 0.85 : 0.34),
+                              lineWidth: focusedOfferDetail == field ? 2 : 1)
+                .allowsHitTesting(false)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { focusedOfferDetail = field }
+    }
+
     private func decimalBinding(_ value: Binding<Double>) -> Binding<Decimal> {
         Binding(get: { Decimal(value.wrappedValue) }, set: { value.wrappedValue = d($0) })
     }
@@ -561,4 +597,5 @@ private struct CoachAdviceView: View {
         .textSelection(.enabled)
     }
 }
+
 

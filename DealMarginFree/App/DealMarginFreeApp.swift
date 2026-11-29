@@ -69,6 +69,6 @@ enum StoreCapture {
         DealInput(currencyCode: localized("EUR", "USD"), listPrice: 10000, costPrice: 6000, quantity: 1,
                   discountRate: 0.05, commissionRate: 0.05, minimumMarginRate: 0.25)
     }
-    static let resultScreens = ["result", "intelligence", "simulator", "comparison", "coach", "video", "coach-format"]
+    static let resultScreens = ["result", "intelligence", "simulator", "comparison", "coach", "video", "coach-format", "save"]
 }
 #endif

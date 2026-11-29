@@ -91,4 +91,25 @@ final class StoreScreenshots: XCTestCase {
         XCTAssertEqual(syntax.count, 0)
         app.terminate()
     }
+
+    @MainActor func test13OfferDetailsUseVisibleOptionalInputFields() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-store-capture", "save", "-store-language", "en"]
+        app.launch()
+        let heading = app.staticTexts["Offer details"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 12))
+        let client = app.textFields["offerClient"]
+        let title = app.textFields["offerTitle"]
+        XCTAssertTrue(client.exists)
+        XCTAssertTrue(title.exists)
+        XCTAssertTrue(client.label.contains("optional"))
+        XCTAssertTrue(title.label.contains("optional"))
+        client.tap()
+        client.typeText("Horizon Studio")
+        XCTAssertEqual(client.value as? String, "Horizon Studio")
+        title.tap()
+        title.typeText("Showroom equipment")
+        XCTAssertEqual(title.value as? String, "Showroom equipment")
+        app.terminate()
+    }
 }
