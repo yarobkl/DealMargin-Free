@@ -30,6 +30,7 @@ func tr(_ key: String, _ language: String) -> String {
         "Minimum margin (%)": ["Marge minimale (%)", "Margen mínimo (%)"],
         "Commission (%)": ["Commission (%)", "Comisión (%)"],
         "Privacy": ["Confidentialité", "Privacidad"],
+        "Privacy policy": ["Politique de confidentialité", "Política de privacidad"],
         "Client or company (optional)": ["Client ou entreprise (facultatif)", "Cliente o empresa (opcional)"],
         "Offer title (optional)": ["Titre de l’offre (facultatif)", "Título de la oferta (opcional)"],
         "Next": ["Suivant", "Siguiente"],

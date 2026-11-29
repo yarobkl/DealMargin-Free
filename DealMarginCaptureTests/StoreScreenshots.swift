@@ -118,4 +118,20 @@ final class StoreScreenshots: XCTestCase {
         XCTAssertEqual(title.value as? String, "Showroom equipment")
         app.terminate()
     }
+
+    @MainActor func test14PrivacyPolicyIsAccessibleInSettings() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-store-capture", "settings", "-store-language", "en"]
+        app.launch()
+        let link = app.descendants(matching: .any).matching(identifier: "dealMarginPrivacyPolicy").firstMatch
+        XCTAssertTrue(link.waitForExistence(timeout: 12))
+        if !link.isHittable { app.swipeUp() }
+        XCTAssertTrue(link.isHittable)
+        XCTAssertEqual(link.label, "Privacy policy")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "14-settings-policy-en"
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.terminate()
+    }
 }
